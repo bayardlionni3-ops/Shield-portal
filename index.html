@@ -1,0 +1,3768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>S.H.I.E.L.D. // Level 7 Mobile & Offline Security Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tactical Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            display: ['Rajdhani', 'sans-serif'],
+          },
+          colors: {
+            shield: {
+              obsidian: '#090d14',
+              slate: '#0f1722',
+              card: '#131d2c',
+              border: '#1e2f4a',
+              silver: '#cbd5e1',
+              cyan: '#38bdf8',
+              gold: '#d4af37',
+              emerald: '#10b981',
+              crimson: '#ef4444'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Tactical HUD Styling */
+    body {
+      background-color: #090d14;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.08), transparent 55%),
+        linear-gradient(to right, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hud-panel {
+      background: linear-gradient(155deg, rgba(19, 29, 44, 0.94), rgba(9, 13, 20, 0.98));
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .hud-corners {
+      position: relative;
+    }
+    .hud-corners::before,
+    .hud-corners::after {
+      content: '';
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      pointer-events: none;
+    }
+    .hud-corners::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid #38bdf8;
+      border-left: 2px solid #38bdf8;
+    }
+    .hud-corners::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid #d4af37;
+      border-right: 2px solid #d4af37;
+    }
+
+    /* Brushed Metallic Silver Surface for Rendered CSS/SVG Badges */
+    .brushed-metal {
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.03) 0px,
+          rgba(255, 255, 255, 0.03) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 45%, #94a3b8 100%);
+    }
+
+    /* Holographic Classified Seal Shimmer */
+    .holo-seal {
+      background: conic-gradient(
+        from 45deg,
+        #38bdf8,
+        #a855f7,
+        #f59e0b,
+        #10b981,
+        #38bdf8
+      );
+    }
+
+    /* Laser Scan Animation */
+    @keyframes scanVertical {
+      0% { top: 0%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+    .scan-laser {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
+      box-shadow: 0 0 12px 3px rgba(56, 189, 248, 0.9);
+      animation: scanVertical 2s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    /* Interactive 3D Touch/Pointer Holographic Tilt */
+    .holo-stage {
+      perspective: 1100px;
+    }
+    .holo-surface {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+    .holo-glare {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at var(--gx, 50%) var(--gy, 50%),
+        rgba(255, 255, 255, 0.32) 0%,
+        rgba(56, 189, 248, 0.18) 28%,
+        rgba(212, 175, 55, 0.12) 52%,
+        transparent 75%
+      );
+      mix-blend-mode: screen;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .holo-surface:hover .holo-glare,
+    .holo-surface.touch-active .holo-glare {
+      opacity: 1;
+    }
+
+    /* Touch-friendly minimum target utility */
+    .tap-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2f4a;
+      border-radius: 9999px;
+    }
+
+    /* Exact CR80 Print Layout (3.375in x 2.125in) */
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.45in;
+      }
+      body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-sheet-wrapper {
+        display: block !important;
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .cr80-card-slot {
+        width: 3.375in !important;
+        height: 2.125in !important;
+        border: 1px dashed #64748b !important;
+        border-radius: 0.125in !important;
+        overflow: hidden !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-100">
+
+  <!-- Hidden Universal File Picker for Instant Mobile Gallery Upload per Agent -->
+  <input
+    type="file"
+    id="quick-badge-file-input"
+    accept="image/*"
+    class="hidden"
+    onchange="handleQuickGalleryUpload(event)"
+  />
+
+  <!-- Hidden File Picker for Avengers Initiative Dossier Photos -->
+  <input
+    type="file"
+    id="avenger-photo-file-input"
+    accept="image/*"
+    class="hidden"
+    onchange="handleAvengerPhotoUpload(event)"
+  />
+
+  <!-- ==================== FLOATING TOAST FEEDBACK ==================== -->
+  <div id="toast-banner" class="no-print fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 hidden rounded-2xl border border-sky-400/50 bg-slate-950/95 px-4 py-3.5 shadow-2xl backdrop-blur-md">
+    <div class="flex items-start gap-3">
+      <span id="toast-dot" class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-sky-400 animate-pulse"></span>
+      <div class="flex-1">
+        <p id="toast-heading" class="font-mono text-xs font-bold uppercase tracking-wider text-sky-400">SYSTEM STATUS</p>
+        <p id="toast-body" class="mt-0.5 text-xs text-slate-200 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 0. OFFICIAL WELCOME LANDING PAGE ==================== -->
+  <section id="welcome-screen" class="no-print flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-5xl hud-panel hud-corners rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+      <!-- Subtle Background Grid & Emblem -->
+      <svg class="hidden md:block absolute -right-12 -bottom-12 w-80 h-80 text-sky-400/5 pointer-events-none" viewBox="0 0 64 64" fill="currentColor">
+        <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+        <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z"/>
+      </svg>
+
+      <!-- Top Utility Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-8">
+        <div class="flex items-center gap-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-300">TRISKELION NETWORK // SECURE NODE 07</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            onclick="toggleAudioMute()"
+            id="welcome-audio-btn"
+            class="tap-target rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 font-mono text-xs text-slate-300 hover:border-sky-400 transition cursor-pointer"
+            title="Toggle Tactical Audio Feedback"
+          >
+            🔊 SFX ON
+          </button>
+          <span class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-mono text-[11px] font-bold text-amber-300">
+            SHIELD-CON 2
+          </span>
+        </div>
+      </div>
+
+      <!-- Center Welcome Hero -->
+      <div class="text-center max-w-3xl mx-auto space-y-5 relative z-10">
+        <!-- Animated Emblem Crest -->
+        <div class="mx-auto h-24 w-24 rounded-full bg-slate-950 border-2 border-sky-400/70 flex items-center justify-center shadow-2xl shadow-sky-500/20">
+          <svg class="w-14 h-14 text-slate-100" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2.5"/>
+            <circle cx="32" cy="32" r="22" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="3 2"/>
+            <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>
+            <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z" fill="#d4af37"/>
+          </svg>
+        </div>
+
+        <div class="inline-flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/10 px-4 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-sky-300">
+          OFFICIAL PERSONNEL &amp; FIELD CREDENTIAL TERMINAL
+        </div>
+
+        <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-wider text-white uppercase leading-none">
+          Welcome to <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-amber-300">S.H.I.E.L.D.</span>
+        </h1>
+
+        <p class="font-mono text-xs sm:text-sm font-semibold tracking-widest text-amber-400 uppercase">
+          Strategic Homeland Intervention, Enforcement and Logistics Division
+        </p>
+
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto">
+          Welcome, Agent. This air-gapped mobile and desktop command portal provides instant access to Level 7 personnel dossiers, the Avengers Initiative registry, offline holographic ID badge storage, CR80 wallet credential printing, and the official S.H.I.E.L.D. Charter.
+        </p>
+
+        <!-- Primary Action Buttons -->
+        <div class="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button
+            onclick="enterSecurityGateway()"
+            class="tap-target w-full sm:w-auto rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider px-7 py-3.5 shadow-lg shadow-sky-500/25 active:scale-95 transition cursor-pointer"
+          >
+            🔐 Proceed to Security Gateway →
+          </button>
+          <button
+            onclick="openPublicCharterModal()"
+            class="tap-target w-full sm:w-auto rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider px-6 py-3.5 transition cursor-pointer"
+          >
+            🛡️ Read Mission Charter
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Column Feature Highlights -->
+      <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 relative z-10">
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/85 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold uppercase text-sky-400">01 // BIOMETRIC ACCESS</span>
+            <span>🪪</span>
+          </div>
+          <h2 class="font-display text-lg font-bold text-white uppercase">Level 7 Verification</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Authenticate using your assigned Level 7 agent code or biometric scanner to unlock Command HQ, Avengers files, and field dossiers.
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/85 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold uppercase text-amber-400">02 // OFFLINE BADGE VAULT</span>
+            <span>📱</span>
+          </div>
+          <h2 class="font-display text-lg font-bold text-white uppercase">Gallery Sync &amp; Hologram</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Upload saved badge photos and surveillance imagery from your device gallery with interactive 3D holographic tilt and zero internet required.
+          </p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/85 p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold uppercase text-emerald-400">03 // FIELD DEPLOYMENT</span>
+            <span>🖨️</span>
+          </div>
+          <h2 class="font-display text-lg font-bold text-white uppercase">CR80 Print &amp; Backup</h2>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Generate exact 3.375" × 2.125" printable wallet credentials and export self-contained portable HTML backups.
+          </p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="mt-8 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-500">
+        <span>AUTHORIZED PERSONNEL ONLY // LEVEL 7 CLEARANCE PROTOCOL</span>
+        <span>TRISKELION-NODE-07</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 1. BIOMETRIC SECURITY GATEWAY (LOGIN) ==================== -->
+  <section id="gateway-screen" class="no-print hidden flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-5xl hud-panel hud-corners rounded-2xl p-5 sm:p-8 relative overflow-hidden">
+      <!-- Top Classification Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 mb-6">
+        <div class="flex items-center gap-3">
+          <!-- Crisp Inline SVG S.H.I.E.L.D. Eagle Emblem -->
+          <div class="h-12 w-12 shrink-0 rounded-full bg-slate-900 border-2 border-slate-400/60 flex items-center justify-center shadow-lg">
+            <svg class="w-8 h-8 text-slate-200" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2.5"/>
+              <circle cx="32" cy="32" r="22" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 2"/>
+              <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>
+              <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z" fill="#d4af37"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-widest text-white uppercase">S.H.I.E.L.D. Security Gateway</h1>
+            <p class="font-mono text-[10px] sm:text-xs tracking-wider text-sky-400 uppercase">Strategic Homeland Intervention, Enforcement &amp; Logistics Division</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            onclick="returnToWelcomeScreen()"
+            class="tap-target rounded-xl border border-slate-700 bg-slate-900/90 hover:border-sky-400 px-3 py-2 font-mono text-xs text-slate-300 transition cursor-pointer"
+          >
+            ← Welcome
+          </button>
+          <button
+            onclick="openPublicCharterModal()"
+            class="tap-target rounded-xl border border-sky-400/40 bg-sky-500/10 hover:bg-sky-500/20 px-3 py-2 font-mono text-xs font-bold text-sky-300 transition cursor-pointer"
+          >
+            🛡️ Mission Charter
+          </button>
+          <button
+            onclick="toggleAudioMute()"
+            id="login-audio-btn"
+            class="tap-target rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 font-mono text-xs text-slate-300 hover:border-sky-400 transition cursor-pointer"
+            title="Toggle Tactical Audio Feedback"
+          >
+            🔊 SFX ON
+          </button>
+          <div class="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span class="font-mono text-[11px] font-bold text-amber-300">LEVEL 7</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Touch Fingerprint / Retinal Biometric Scanner Bar -->
+      <div class="mb-6 rounded-2xl border border-sky-400/30 bg-slate-950/80 p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 text-center sm:text-left">
+          <button
+            type="button"
+            id="fp-scanner-main"
+            onmousedown="startFingerprintHold(event, 'agent-lionni-bayard', 'fp-scanner-main')"
+            ontouchstart="startFingerprintHold(event, 'agent-lionni-bayard', 'fp-scanner-main')"
+            onmouseup="cancelFingerprintHold()"
+            ontouchend="cancelFingerprintHold()"
+            ontouchcancel="cancelFingerprintHold()"
+            onmouseleave="cancelFingerprintHold()"
+            oncontextmenu="return false"
+            style="touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;"
+            class="tap-target group relative h-20 w-20 shrink-0 rounded-2xl border-2 border-sky-400/60 bg-sky-500/10 hover:bg-sky-500/20 flex flex-col items-center justify-center transition select-none cursor-pointer overflow-hidden"
+            aria-label="Press and Hold Biometric Scanner for 5 Seconds"
+          >
+            <div data-fp-fill class="absolute inset-x-0 bottom-0 h-0 bg-emerald-400/35 transition-none pointer-events-none"></div>
+            <div data-fp-laser class="hidden scan-laser"></div>
+            <!-- Fingerprint SVG -->
+            <svg data-fp-icon class="relative z-10 w-9 h-9 text-sky-400 group-hover:text-white transition pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+              <path d="M2 12a10 10 0 0 1 18-6"/>
+              <path d="M2 16h.01"/>
+              <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+              <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+            </svg>
+            <span data-fp-label class="relative z-10 mt-1 rounded bg-sky-400 px-1.5 py-0.5 font-mono text-[8px] font-bold text-slate-950 pointer-events-none">HOLD 5S</span>
+          </button>
+          <div>
+            <p class="font-mono text-xs font-bold uppercase tracking-wider text-sky-300">Biometric &amp; Agent Access Code Verification</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">Press and <strong class="text-sky-300">hold any fingerprint scanner for 5 seconds</strong> until <span class="font-mono text-emerald-400">ACCESS GRANTED</span>, or enter your personal clearance code.</p>
+          </div>
+        </div>
+
+        <!-- Personal Access Code Input Form -->
+        <form onsubmit="verifyAgentAccessCode(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+          <div class="relative">
+            <input
+              type="text"
+              id="agent-access-code-input"
+              placeholder="Enter Code (e.g. SH-701)"
+              autocomplete="off"
+              class="tap-target w-full sm:w-52 rounded-xl border border-sky-400/50 bg-slate-900 px-3.5 py-3 font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            class="tap-target rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-5 py-3 shadow-lg shadow-sky-500/20 active:scale-95 transition cursor-pointer"
+          >
+            🔐 Verify Code →
+          </button>
+        </form>
+      </div>
+
+      <!-- Simulated Clearance Progress Bar -->
+      <div id="auth-progress-box" class="hidden mb-6 rounded-xl border border-amber-400/50 bg-slate-950 p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span id="auth-step-label" class="font-mono text-xs font-bold text-sky-300 uppercase">INITIALIZING SCANNER...</span>
+          <span id="auth-step-pct" class="font-mono text-xs font-bold text-amber-400">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+          <div id="auth-step-bar" class="h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Quick-Select Agent Login Tiles -->
+      <div id="gateway-agent-tiles" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <div class="mt-6 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-500">
+        <span>OFFLINE LOCAL STORAGE ENABLED // ANDROID &amp; DESKTOP READY</span>
+        <span>TRISKELION-NODE-07</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. MAIN COMMAND DASHBOARD ==================== -->
+  <div id="command-portal" class="hidden flex-1 flex flex-col">
+    <!-- Sticky Top Classified Header -->
+    <header class="no-print sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand (Clickable back to Command HQ) -->
+        <button onclick="switchView('home')" class="flex items-center gap-2.5 text-left cursor-pointer group">
+          <div class="h-10 w-10 rounded-full bg-slate-900 border border-slate-400/50 group-hover:border-sky-400 flex items-center justify-center transition">
+            <svg class="w-6 h-6 text-sky-400" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>
+              <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z" fill="#d4af37"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display text-xl font-extrabold tracking-widest text-white group-hover:text-sky-300 transition">S.H.I.E.L.D.</span>
+              <span class="rounded bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">LEVEL 7 // ACTIVE</span>
+            </div>
+            <p id="header-operator-label" class="font-mono text-[10px] text-amber-400 uppercase truncate max-w-[230px] sm:max-w-none">
+              DEPUTY DIRECTOR LIONNI BAYARD
+            </p>
+          </div>
+        </button>
+
+        <!-- Right Action Controls -->
+        <div class="flex items-center gap-2">
+          <button
+            onclick="openGallerySyncModal()"
+            class="tap-target rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 px-3 py-2 font-mono text-xs font-bold text-amber-300 transition flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>📲 Sync Badges</span>
+          </button>
+          <button
+            onclick="toggleAudioMute()"
+            id="header-audio-btn"
+            class="tap-target rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-300 hover:border-sky-400 transition cursor-pointer"
+            title="Toggle Audio"
+          >
+            🔊
+          </button>
+          <button
+            onclick="lockPortal()"
+            class="tap-target rounded-xl border border-slate-700 bg-slate-900 hover:border-red-500/60 hover:text-red-300 px-3 py-2 font-mono text-xs text-slate-300 transition cursor-pointer"
+          >
+            🔒 Lock
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile-Friendly Scrollable Navigation Tabs -->
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
+        <button onclick="switchView('home')" id="nav-home" class="tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-sky-400 text-slate-950 transition cursor-pointer">
+          🏠 Command HQ
+        </button>
+        <button onclick="switchView('mission')" id="nav-mission" class="tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          🛡️ Mission &amp; Charter
+        </button>
+        <button onclick="switchView('avengers')" id="nav-avengers" class="tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          🅰️ Avengers Initiative
+        </button>
+        <button onclick="switchView('directory')" id="nav-directory" class="tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          🗂️ Agent Directory
+        </button>
+        <button onclick="switchView('register')" id="nav-register" class="tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          ➕ Register New Agent
+        </button>
+        <button onclick="switchView('print')" id="nav-print" class="tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800 hover:border-sky-400/40 transition cursor-pointer">
+          🖨️ CR80 Print Sheet
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1">
+
+      <!-- ==================== VIEW 0: COMMAND HQ MAIN PAGE ==================== -->
+      <section id="view-home" class="no-print space-y-6">
+        <!-- Tactical Hero Banner -->
+        <div class="hud-panel hud-corners rounded-2xl p-5 sm:p-8 relative overflow-hidden">
+          <!-- Subtle Background Emblem Watermark -->
+          <svg class="hidden md:block absolute -right-10 -bottom-12 w-72 h-72 text-sky-400/5 pointer-events-none" viewBox="0 0 64 64" fill="currentColor">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+            <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z"/>
+          </svg>
+
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+            <div class="space-y-2.5 max-w-2xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                  TRISKELION COMMAND HUB // NODE 07
+                </span>
+                <span class="rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  SHIELD-CON 2: VIGILANT
+                </span>
+              </div>
+
+              <h1 id="hq-welcome-heading" class="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-white uppercase">
+                Welcome, Deputy Director Lionni Bayard
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Strategic Homeland Intervention, Enforcement and Logistics Division offline command terminal active. Manage Level 7 field credentials, review the official S.H.I.E.L.D. Charter, inspect Avengers Initiative files, sync badge imagery, or generate CR80 wallet credentials.
+              </p>
+
+              <!-- Quick-Launch Command Buttons -->
+              <div class="pt-2 flex flex-wrap items-center gap-2.5">
+                <button
+                  onclick="switchView('directory')"
+                  class="tap-target rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-5 py-3 shadow-lg shadow-sky-500/20 transition cursor-pointer"
+                >
+                  🗂️ Open Agent Directory
+                </button>
+                <button
+                  onclick="switchView('mission')"
+                  class="tap-target rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono text-xs font-bold uppercase tracking-wider px-4 py-3 transition cursor-pointer"
+                >
+                  🛡️ Read S.H.I.E.L.D. Mission Charter
+                </button>
+                <button
+                  onclick="switchView('avengers')"
+                  class="tap-target rounded-xl border border-purple-400/50 bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-mono text-xs font-bold uppercase tracking-wider px-4 py-3 transition cursor-pointer"
+                >
+                  🅰️ Avengers Initiative
+                </button>
+                <button
+                  onclick="openGallerySyncModal()"
+                  class="tap-target rounded-xl border border-slate-700 bg-slate-900 hover:border-sky-400 text-slate-200 font-mono text-xs font-bold uppercase tracking-wider px-4 py-3 transition cursor-pointer"
+                >
+                  📲 Sync Phone Badges
+                </button>
+                <button
+                  onclick="switchView('print')"
+                  class="tap-target rounded-xl border border-slate-700 bg-slate-900 hover:border-sky-400 text-slate-200 font-mono text-xs font-bold uppercase tracking-wider px-4 py-3 transition cursor-pointer"
+                >
+                  🖨️ Print CR80 Sheet
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Tactical Zulu / Local Telemetry Clock Card -->
+            <div class="w-full lg:w-80 shrink-0 rounded-2xl border border-slate-800 bg-slate-950/90 p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-400">Tactical Chronometer</span>
+                <span class="flex items-center gap-1.5 font-mono text-[10px] text-emerald-400">
+                  <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span> ONLINE / LOCAL
+                </span>
+              </div>
+              <div>
+                <div id="hq-zulu-clock" class="font-mono text-2xl font-bold tracking-wider text-white">00:00:00 UTC</div>
+                <div id="hq-local-date" class="font-mono text-[11px] text-slate-400 mt-0.5">LOADING SECTOR TIMESTAMP...</div>
+              </div>
+              <div class="pt-2 border-t border-slate-800/80 grid grid-cols-2 gap-2 font-mono text-[10px]">
+                <div class="rounded-lg bg-slate-900/90 p-2">
+                  <span class="block text-slate-500">ENCRYPTION</span>
+                  <span class="font-bold text-sky-300">AES-256 OFFLINE</span>
+                </div>
+                <div class="rounded-lg bg-slate-900/90 p-2">
+                  <span class="block text-slate-500">OPERATOR ID</span>
+                  <span id="hq-operator-serial" class="font-bold text-amber-300">SH-084-3921A</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Division Telemetry & Roster Metrics -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="hud-panel rounded-2xl p-4">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">Active Level 7 Agents</span>
+            <div id="stat-total-agents" class="font-display text-3xl font-extrabold text-white mt-1">3</div>
+            <p class="font-mono text-[10px] text-emerald-400 mt-1">100% VERIFIED CLEARANCE</p>
+          </div>
+          <div class="hud-panel rounded-2xl p-4">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">Synced Offline Badges</span>
+            <div id="stat-synced-badges" class="font-display text-3xl font-extrabold text-sky-400 mt-1">0 / 3</div>
+            <p class="font-mono text-[10px] text-slate-400 mt-1">LOCAL DEVICE VAULT</p>
+          </div>
+          <div class="hud-panel rounded-2xl p-4">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">Primary Command Sector</span>
+            <div class="font-display text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">SECTOR 07</div>
+            <p class="font-mono text-[10px] text-slate-400 mt-1">FIELD OPERATIONS DIV.</p>
+          </div>
+          <div class="hud-panel rounded-2xl p-4">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-slate-400">Charter Oath Status</span>
+            <div id="stat-oath-status" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">ACTIVE</div>
+            <p class="font-mono text-[10px] text-sky-300 mt-1 cursor-pointer underline" onclick="switchView('mission')">Inspect Mandate →</p>
+          </div>
+        </div>
+
+        <!-- Featured Command Personnel & Operational Briefings Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left 8 Cols: Command Roster Quick-Inspect -->
+          <div class="lg:col-span-8 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-sky-400">Level 7 Executive &amp; Field Roster</span>
+                <h2 class="font-display text-2xl font-bold text-white uppercase">Command &amp; Special Field Personnel</h2>
+              </div>
+              <button
+                onclick="switchView('directory')"
+                class="tap-target rounded-xl border border-slate-700 bg-slate-900 hover:border-sky-400 px-3.5 py-2 font-mono text-xs text-sky-300 transition cursor-pointer"
+              >
+                Full Directory →
+              </button>
+            </div>
+
+            <div id="hq-featured-roster" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Right 4 Cols: Active Priority Directives -->
+          <div class="lg:col-span-4 hud-panel hud-corners rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="border-b border-slate-800 pb-3 flex items-center justify-between">
+              <div>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-amber-400">Triskelion Comms</span>
+                <h3 class="font-display text-xl font-bold text-white uppercase">Priority Directives</h3>
+              </div>
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping"></span>
+            </div>
+
+            <div class="space-y-3 text-xs">
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <div class="flex items-center justify-between font-mono text-[10px] text-sky-400 mb-1">
+                  <span>DIRECTIVE 01 // CHARTER</span>
+                  <span>LEVEL 7</span>
+                </div>
+                <p class="text-slate-200 font-medium">Review the updated Strategic Homeland Intervention Mandate and digitally sign the Agent's Oath.</p>
+                <button onclick="switchView('mission')" class="mt-2 font-mono text-[11px] font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer">
+                  Open Mission &amp; Charter →
+                </button>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <div class="flex items-center justify-between font-mono text-[10px] text-purple-400 mb-1">
+                  <span>DIRECTIVE 02 // AVENGERS</span>
+                  <span>EYES ONLY</span>
+                </div>
+                <p class="text-slate-200 font-medium">Review active Avengers Initiative dossiers, upload surveillance imagery, and inspect Director Nick Fury's status file.</p>
+                <button onclick="switchView('avengers')" class="mt-2 font-mono text-[11px] font-bold text-purple-300 hover:text-purple-200 underline cursor-pointer">
+                  Open Avengers Initiative →
+                </button>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+                <div class="flex items-center justify-between font-mono text-[10px] text-emerald-400 mb-1">
+                  <span>DIRECTIVE 03 // FIELD OPS</span>
+                  <span>ACTIVE</span>
+                </div>
+                <p class="text-slate-200 font-medium">Deputy Director Lionni Bayard, Special Field Agent Paris Smith, and Special Field Agent Carson Bayard cleared for global deployment.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 0B: S.H.I.E.L.D. MISSION STATEMENT & CHARTER PAGE ==================== -->
+      <section id="view-mission" class="no-print hidden space-y-6">
+        <!-- Mission Statement Hero Proclamation -->
+        <div class="hud-panel hud-corners rounded-2xl p-6 sm:p-10 relative overflow-hidden">
+          <div class="max-w-4xl mx-auto text-center space-y-4 relative z-10">
+            <!-- Emblem -->
+            <div class="mx-auto h-16 w-16 rounded-full bg-slate-900 border-2 border-amber-400/70 flex items-center justify-center shadow-xl">
+              <svg class="w-10 h-10 text-sky-400" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="32" cy="32" r="22" stroke="#d4af37" stroke-width="1.2" stroke-dasharray="3 2"/>
+                <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>
+                <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z" fill="#d4af37"/>
+              </svg>
+            </div>
+
+            <div class="inline-flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/10 px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-sky-300">
+              OFFICIAL ORGANIZATIONAL CHARTER // DOCUMENT SH-CHARTER-01
+            </div>
+
+            <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-wider text-white uppercase">
+              The S.H.I.E.L.D. Mission Statement
+            </h1>
+            <p class="font-mono text-xs sm:text-sm tracking-widest text-amber-400 uppercase">
+              Strategic Homeland Intervention, Enforcement and Logistics Division
+            </p>
+
+            <!-- Core Mandate Callout Box -->
+            <blockquote class="mt-6 rounded-2xl border-l-4 border-sky-400 bg-slate-950/90 p-5 sm:p-7 text-left shadow-inner">
+              <p class="font-mono text-[10px] uppercase tracking-widest text-sky-400 mb-2">CORE MANDATE &amp; PREAMBLE</p>
+              <p class="text-base sm:text-xl font-medium text-white leading-relaxed">
+                “To serve as humanity’s foremost shield against extraordinary, unconventional, and existential threats—standing at the intersection of intelligence, science, and rapid tactical intervention to protect innocent life, preserve global stability, and safeguard the future before crisis becomes catastrophe.”
+              </p>
+            </blockquote>
+          </div>
+        </div>
+
+        <!-- The Four Core Operational Pillars -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-sky-400">Foundational Doctrine</span>
+              <h2 class="font-display text-2xl font-bold text-white uppercase">The Four Operational Pillars</h2>
+            </div>
+            <span class="font-mono text-xs text-slate-400">RATIFIED BY THE WORLD SECURITY COUNCIL</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Pillar 1 -->
+            <div class="hud-panel hud-corners rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="rounded-lg bg-sky-500/15 border border-sky-400/40 px-2.5 py-1 font-mono text-xs font-bold text-sky-300">PILLAR I</span>
+                <span class="text-xl">⚡</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold text-white uppercase">Strategic Intervention</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Deploy elite Special Field Agents and rapid-response strike teams anywhere on Earth at a moment’s notice to contain high-tier anomalies, hostile incursions, and emerging technological hazards before civilian populations are endangered.
+              </p>
+            </div>
+
+            <!-- Pillar 2 -->
+            <div class="hud-panel hud-corners rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="rounded-lg bg-amber-500/15 border border-amber-400/40 px-2.5 py-1 font-mono text-xs font-bold text-amber-300">PILLAR II</span>
+                <span class="text-xl">⚖️</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold text-white uppercase">Global Enforcement</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Uphold international defense treaties, monitor unauthorized weapons proliferation, and neutralize clandestine organizations operating beyond the reach of conventional law enforcement—guided always by accountability and human rights.
+              </p>
+            </div>
+
+            <!-- Pillar 3 -->
+            <div class="hud-panel hud-corners rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="rounded-lg bg-emerald-500/15 border border-emerald-400/40 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300">PILLAR III</span>
+                <span class="text-xl">🛰️</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold text-white uppercase">Tactical Logistics &amp; R&amp;D</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Equip field operatives with resilient, air-gapped communications, Helicarrier mobile command infrastructure, and cutting-edge defensive science engineered to operate reliably even when global networks go dark.
+              </p>
+            </div>
+
+            <!-- Pillar 4 -->
+            <div class="hud-panel hud-corners rounded-2xl p-5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="rounded-lg bg-purple-500/15 border border-purple-400/40 px-2.5 py-1 font-mono text-xs font-bold text-purple-300">PILLAR IV</span>
+                <span class="text-xl">🔐</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold text-white uppercase">Compartmentalized Vigilance</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Maintain strict multi-tier security clearance protocols (Levels 1 through 10) so sensitive intelligence is protected from compromise while empowering Level 7 field leaders with decisive real-time authority.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clearance Tier Architecture + Interactive Agent Oath -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- Left 6 Cols: Clearance Level Architecture -->
+          <div class="lg:col-span-6 hud-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+            <div>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-sky-400">Security Hierarchy</span>
+              <h3 class="font-display text-2xl font-bold text-white uppercase mt-0.5">S.H.I.E.L.D. Clearance Architecture</h3>
+              <p class="text-xs text-slate-400 mt-1">Compartmentalized access tiers governing operational intelligence and command override.</p>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3 flex items-center justify-between gap-3">
+                <div>
+                  <span class="font-mono font-bold text-slate-300">LEVELS 1 – 5 // SUPPORT &amp; FIELD</span>
+                  <p class="text-slate-400 text-[11px] mt-0.5">Standard facility access, logistics, lab analysis, and regional field operations.</p>
+                </div>
+                <span class="shrink-0 rounded bg-slate-800 px-2 py-1 font-mono text-[10px] text-slate-300">STANDARD</span>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3 flex items-center justify-between gap-3">
+                <div>
+                  <span class="font-mono font-bold text-sky-300">LEVEL 6 // SENIOR TACTICAL</span>
+                  <p class="text-slate-400 text-[11px] mt-0.5">Strike-team command, encrypted satellite telemetry, and regional threat briefings.</p>
+                </div>
+                <span class="shrink-0 rounded bg-sky-500/15 border border-sky-400/40 px-2 py-1 font-mono text-[10px] text-sky-300">ELEVATED</span>
+              </div>
+
+              <div class="rounded-xl border border-amber-400/50 bg-amber-500/10 p-3 flex items-center justify-between gap-3">
+                <div>
+                  <span class="font-mono font-bold text-amber-300">LEVEL 7 // SPECIAL FIELD &amp; COMMAND</span>
+                  <p class="text-slate-200 text-[11px] mt-0.5">Full classified dossier access, Helicarrier deployment, and autonomous field authority.</p>
+                </div>
+                <span class="shrink-0 rounded bg-amber-400 px-2 py-1 font-mono text-[10px] font-bold text-slate-950">YOUR TIER</span>
+              </div>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3 flex items-center justify-between gap-3">
+                <div>
+                  <span class="font-mono font-bold text-purple-300">LEVELS 8 – 10 // DIRECTORIAL OVERSIGHT</span>
+                  <p class="text-slate-400 text-[11px] mt-0.5">Executive Director &amp; World Security Council omega-level contingency protocols.</p>
+                </div>
+                <span class="shrink-0 rounded bg-purple-500/15 border border-purple-400/40 px-2 py-1 font-mono text-[10px] text-purple-300">EYES ONLY</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 6 Cols: The Agent's Oath & Interactive Digital Signature -->
+          <div class="lg:col-span-6 hud-panel hud-corners rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[10px] uppercase tracking-wider text-amber-400">Code of Conduct</span>
+                <span class="font-mono text-[10px] text-emerald-400">MANDATORY ACKNOWLEDGMENT</span>
+              </div>
+              <h3 class="font-display text-2xl font-bold text-white uppercase">The S.H.I.E.L.D. Agent’s Oath</h3>
+
+              <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-4 font-serif italic text-sm sm:text-base text-slate-200 leading-relaxed space-y-2.5">
+                <p>“I solemnly pledge to uphold the Charter of the Strategic Homeland Intervention, Enforcement and Logistics Division.</p>
+                <p>I will stand between humanity and the unseen dangers of a changing world—acting with courage in the field, integrity in command, and unwavering loyalty to those we are sworn to protect.</p>
+                <p>Where others falter in the dark, I will hold the line.”</p>
+              </div>
+            </div>
+
+            <!-- Interactive Digital Oath Stamp Box -->
+            <div class="rounded-xl border border-sky-400/40 bg-slate-950 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="block font-mono text-[10px] text-slate-400">DIGITAL CREDENTIAL STAMP</span>
+                  <span id="oath-signer-info" class="font-mono text-xs font-bold text-white">DEPUTY DIRECTOR LIONNI BAYARD // SH-084-3921A</span>
+                </div>
+                <span id="oath-badge-pill" class="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                  ✓ OATH VERIFIED
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  onclick="acknowledgeMissionOath()"
+                  class="tap-target flex-1 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-4 py-2.5 transition cursor-pointer"
+                >
+                  ✍️ Re-Verify &amp; Stamp Oath
+                </button>
+                <button
+                  onclick="switchView('directory')"
+                  class="tap-target rounded-xl border border-slate-700 bg-slate-900 hover:border-sky-400 px-4 py-2.5 font-mono text-xs text-slate-200 transition cursor-pointer"
+                >
+                  View Agent Badges →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 0C: THE AVENGERS INITIATIVE PAGE ==================== -->
+      <section id="view-avengers" class="no-print hidden space-y-6">
+        <!-- Classified Initiative Header Banner -->
+        <div class="hud-panel hud-corners rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+          <!-- Subtle Avengers "A" Vector Watermark -->
+          <svg class="hidden md:block absolute -right-8 -bottom-10 w-72 h-72 text-amber-400/5 pointer-events-none" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5">
+            <circle cx="50" cy="50" r="42"/>
+            <path d="M26 78L52 18L66 78M33 60H64"/>
+          </svg>
+
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
+            <div class="space-y-2.5 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-amber-300">
+                  CLASSIFIED PROTOCOL // PHASE 1-7 RESPONSE
+                </span>
+                <span class="rounded-lg border border-sky-400/40 bg-sky-500/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-sky-300">
+                  LEVEL 7 EYES ONLY
+                </span>
+              </div>
+              <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-wider text-white uppercase">
+                The Avengers Initiative
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                “There was an idea to bring together a group of remarkable people, to see if they could become something more.”
+              </p>
+            </div>
+
+            <!-- Filter & Search Controls -->
+            <div class="w-full lg:w-96 shrink-0 space-y-2.5">
+              <div class="relative">
+                <span class="absolute inset-y-0 left-3.5 flex items-center text-amber-400 font-mono text-sm">⌕</span>
+                <input
+                  type="text"
+                  id="avengers-search"
+                  oninput="renderAvengersGrid()"
+                  placeholder="Search hero, codename, or power..."
+                  class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+              <div class="grid grid-cols-5 gap-1.5 font-mono text-[10px]">
+                <button onclick="setAvengersFilter('ALL')" id="av-filter-ALL" class="tap-target rounded-xl bg-amber-400 text-slate-950 font-bold uppercase py-2 transition cursor-pointer">
+                  All (23)
+                </button>
+                <button onclick="setAvengersFilter('COMMAND')" id="av-filter-COMMAND" class="tap-target rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold uppercase py-2 transition cursor-pointer">
+                  Cmd (5)
+                </button>
+                <button onclick="setAvengersFilter('HEROES')" id="av-filter-HEROES" class="tap-target rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold uppercase py-2 transition cursor-pointer">
+                  Heroes (11)
+                </button>
+                <button onclick="setAvengersFilter('ENEMIES')" id="av-filter-ENEMIES" class="tap-target rounded-xl border border-orange-500/40 bg-orange-500/10 text-orange-300 font-bold uppercase py-2 transition cursor-pointer">
+                  Threats (6)
+                </button>
+                <button onclick="setAvengersFilter('CLASSIFIED')" id="av-filter-CLASSIFIED" class="tap-target rounded-xl border border-red-500/40 bg-red-500/10 text-red-300 font-bold uppercase py-2 transition cursor-pointer">
+                  🔒 (1)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Avengers Roster Cards Grid -->
+        <div id="avengers-roster-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 1: AGENT DIRECTORY ==================== -->
+      <section id="view-directory" class="no-print hidden space-y-5">
+        <!-- Android Offline Sync Helper Banner -->
+        <div id="gallery-sync-banner" class="rounded-2xl border border-sky-400/35 bg-gradient-to-r from-slate-900 via-sky-950/40 to-slate-900 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span class="text-xl mt-0.5">📱</span>
+            <div>
+              <p class="font-mono text-xs font-bold uppercase text-sky-300">Offline Phone &amp; Gallery Storage Ready</p>
+              <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                Tap <strong class="text-white">"Upload Badge / Photo"</strong> on any agent card to pick your saved badge image (or portrait headshot) from your phone's gallery. It compresses automatically and stays saved offline in your browser!
+              </p>
+            </div>
+          </div>
+          <button
+            onclick="openGallerySyncModal()"
+            class="tap-target w-full sm:w-auto shrink-0 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-4 py-2.5 transition cursor-pointer"
+          >
+            Manage / Upload All Badges
+          </button>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="hud-panel rounded-2xl p-4 flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-3.5 flex items-center text-sky-400 font-mono text-sm">⌕</span>
+            <input
+              type="text"
+              id="search-query"
+              oninput="renderDirectory()"
+              placeholder="Search Name, Serial (SH-084...), Rank, or Photo ID..."
+              class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 sm:flex items-center gap-2.5">
+            <select
+              id="filter-clearance"
+              onchange="renderDirectory()"
+              class="tap-target rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
+            >
+              <option value="ALL">ALL LEVELS</option>
+              <option value="LEVEL 7">LEVEL 7</option>
+              <option value="LEVEL 6">LEVEL 6</option>
+              <option value="LEVEL 5">LEVEL 5</option>
+            </select>
+
+            <select
+              id="filter-rank"
+              onchange="renderDirectory()"
+              class="tap-target rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
+            >
+              <option value="ALL">ALL RANKS</option>
+              <option value="DEPUTY DIRECTOR">DEPUTY DIRECTOR</option>
+              <option value="SPECIAL FIELD AGENT">SPECIAL FIELD AGENT</option>
+            </select>
+
+            <button
+              onclick="resetDirectoryFilters()"
+              class="tap-target col-span-2 sm:col-span-1 rounded-xl border border-slate-700 bg-slate-900 hover:border-sky-400/50 px-3.5 py-2.5 font-mono text-xs text-slate-300 transition cursor-pointer"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Agent Cards Grid -->
+        <div id="directory-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: REGISTER NEW AGENT ==================== -->
+      <section id="view-register" class="no-print hidden">
+        <div class="max-w-2xl mx-auto hud-panel hud-corners rounded-2xl p-5 sm:p-8">
+          <div class="border-b border-slate-800 pb-4 mb-5">
+            <span class="font-mono text-xs uppercase tracking-wider text-sky-400">Personnel Enrollment</span>
+            <h2 class="font-display text-2xl font-bold text-white uppercase mt-0.5">Register New S.H.I.E.L.D. Agent</h2>
+            <p class="text-xs text-slate-400 mt-1">Create a new agent credential and attach a full badge image or portrait headshot from your phone's gallery.</p>
+          </div>
+
+          <form id="register-agent-form" onsubmit="submitNewAgent(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">Full Agent Name *</label>
+                <input type="text" id="reg-name" required placeholder="e.g. PHIL COULSON" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">Rank / Title *</label>
+                <input type="text" id="reg-rank" required value="SPECIAL FIELD AGENT" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">Clearance Level</label>
+                <select id="reg-clearance" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none">
+                  <option value="LEVEL 7">LEVEL 7</option>
+                  <option value="LEVEL 6">LEVEL 6</option>
+                  <option value="LEVEL 5">LEVEL 5</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">Serial No. *</label>
+                <input type="text" id="reg-serial" required placeholder="SH-084-8820C" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm text-white focus:border-sky-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">ID Photo No. *</label>
+                <input type="text" id="reg-photoid" required placeholder="6104-SH" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm text-white focus:border-sky-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">Division</label>
+                <input type="text" id="reg-division" value="FIELD OPERATIONS" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block font-mono text-xs uppercase text-slate-300 mb-1.5">Issue Date</label>
+                <input type="text" id="reg-issuedate" value="20DEC2026" class="tap-target w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm text-white focus:border-sky-400 focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- Image Type Mode & File Input -->
+            <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="font-mono text-xs uppercase text-sky-300">Badge / Portrait Image (Optional)</label>
+                <select id="reg-img-mode" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono text-[11px] text-slate-200">
+                  <option value="full-badge">Full Pre-Made Badge Image</option>
+                  <option value="portrait">Portrait Headshot (Render in S.H.I.E.L.D. Template)</option>
+                </select>
+              </div>
+              <input
+                type="file"
+                id="reg-file-input"
+                accept="image/*"
+                onchange="handleRegisterFilePreview(event)"
+                class="tap-target block w-full text-xs text-slate-300 file:mr-3 file:rounded-xl file:border-0 file:bg-sky-400 file:px-4 file:py-2.5 file:font-mono file:text-xs file:font-bold file:text-slate-950 cursor-pointer"
+              />
+              <div id="reg-preview-wrap" class="hidden pt-2 flex justify-center">
+                <img id="reg-preview-img" src="" alt="Preview" class="max-h-40 rounded-xl border border-slate-700" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onclick="purgeCustomRoster()"
+                class="tap-target rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 px-4 py-2.5 font-mono text-xs text-red-300 transition cursor-pointer"
+              >
+                Reset Custom Agents
+              </button>
+              <button
+                type="submit"
+                class="tap-target rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-sky-500/20 transition cursor-pointer"
+              >
+                + Save Credential to Portal
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: CR80 PRINT SHEET ==================== -->
+      <section id="view-print" class="hidden space-y-5">
+        <div class="no-print hud-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-wider text-amber-400">Standard Wallet ID Dimensions</span>
+            <h2 class="font-display text-2xl font-bold text-white uppercase mt-0.5">CR80 Print Sheet (3.375" × 2.125")</h2>
+            <p class="text-xs text-slate-300 mt-1">Select which agents to include below, then tap Print / Save PDF (set Scale to <strong class="text-sky-300">100% Actual Size</strong>).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <button
+              onclick="exportStandaloneHtmlBackup()"
+              class="tap-target flex-1 sm:flex-initial rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/25 px-4 py-3 font-mono text-xs font-bold text-sky-300 uppercase transition cursor-pointer"
+            >
+              💾 Export Offline HTML
+            </button>
+            <button
+              onclick="window.print()"
+              class="tap-target flex-1 sm:flex-initial rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 px-5 py-3 font-mono text-xs font-bold text-slate-950 uppercase shadow-lg transition cursor-pointer"
+            >
+              🖨️ Print / Save PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- Agent Selection Checkboxes for Print Sheet -->
+        <div id="print-selector-bar" class="no-print hud-panel rounded-xl p-3.5 flex flex-wrap items-center gap-3">
+          <span class="font-mono text-xs uppercase text-slate-400">Include on Sheet:</span>
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- White CR80 Printable Canvas -->
+        <div id="print-sheet-wrapper" class="mx-auto max-w-[8.5in] bg-white text-slate-900 rounded-2xl p-5 sm:p-8 shadow-2xl border border-slate-300">
+          <div class="border-b-2 border-slate-900 pb-3 mb-6 flex items-center justify-between">
+            <div>
+              <h3 class="font-display text-xl font-extrabold tracking-wider uppercase text-slate-900">S.H.I.E.L.D. Official Credential Sheet</h3>
+              <p class="font-mono text-[10px] sm:text-[11px] text-slate-600">EXACT CR80 SIZE: 3.375 IN × 2.125 IN (85.6 MM × 54 MM) // TRIM ALONG DASHED LINES</p>
+            </div>
+            <span class="font-mono text-xs font-bold border-2 border-slate-900 px-2.5 py-1 rounded">LEVEL 7</span>
+          </div>
+
+          <div id="print-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-6 justify-items-center">
+            <!-- Exact 3.375in x 2.125in cards populated dynamically -->
+          </div>
+
+          <div class="mt-8 pt-3 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate-500">
+            <span>PRINT AT 100% SCALE ON CARDSTOCK OR PHOTO PAPER</span>
+            <span>STRATEGIC HOMELAND INTERVENTION, ENFORCEMENT &amp; LOGISTICS DIVISION</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL 0: PUBLIC CHARTER PREVIEW (ACCESSIBLE FROM WELCOME & GATEWAY) ==================== -->
+  <div id="public-charter-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-3xl hud-panel hud-corners rounded-2xl overflow-hidden my-auto shadow-2xl">
+      <div class="bg-slate-950 border-b border-slate-800 px-5 py-4 flex items-center justify-between">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-sky-400">Public Organizational Overview</span>
+          <h3 class="font-display text-xl font-bold text-white uppercase">S.H.I.E.L.D. Mission Charter</h3>
+        </div>
+        <button onclick="closePublicCharterModal()" class="tap-target rounded-xl border border-slate-700 px-3.5 py-1.5 font-mono text-xs text-slate-300 hover:border-sky-400 cursor-pointer">
+          CLOSE ✕
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="rounded-xl border-l-4 border-sky-400 bg-slate-950/90 p-4">
+          <p class="font-mono text-[10px] uppercase text-sky-400 mb-1">Strategic Homeland Intervention, Enforcement &amp; Logistics Division</p>
+          <p class="text-sm sm:text-base text-white leading-relaxed">
+            “To serve as humanity’s foremost shield against extraordinary, unconventional, and existential threats—standing at the intersection of intelligence, science, and rapid tactical intervention to protect innocent life, preserve global stability, and safeguard the future before crisis becomes catastrophe.”
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5">
+            <p class="font-mono font-bold text-sky-300">I. STRATEGIC INTERVENTION</p>
+            <p class="text-slate-300 mt-1">Rapid global deployment to contain high-tier anomalies and protect civilian populations.</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5">
+            <p class="font-mono font-bold text-amber-300">II. GLOBAL ENFORCEMENT</p>
+            <p class="text-slate-300 mt-1">Upholding international security accords and neutralizing rogue factions with integrity.</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5">
+            <p class="font-mono font-bold text-emerald-300">III. TACTICAL LOGISTICS &amp; R&amp;D</p>
+            <p class="text-slate-300 mt-1">Air-gapped field technology, Helicarrier command mobility, and resilient defense engineering.</p>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5">
+            <p class="font-mono font-bold text-purple-300">IV. COMPARTMENTALIZED VIGILANCE</p>
+            <p class="text-slate-300 mt-1">Multi-tier Level 1–10 security architecture balancing operational secrecy with accountability.</p>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800">
+          <span class="font-mono text-[10px] text-slate-400">AUTHENTICATE TO ACCESS FULL LEVEL 7 CHARTER &amp; OATH STAMP</span>
+          <button
+            onclick="closePublicCharterModal(); authenticateAgent('agent-lionni-bayard');"
+            class="tap-target rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-mono text-xs font-bold uppercase px-4 py-2.5 transition cursor-pointer"
+          >
+            ⚡ Login to Command HQ →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: GALLERY BADGE SYNC DRAWER ==================== -->
+  <div id="gallery-sync-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-2xl hud-panel hud-corners rounded-2xl overflow-hidden my-auto shadow-2xl">
+      <div class="bg-slate-950 border-b border-slate-800 px-5 py-4 flex items-center justify-between">
+        <div>
+          <span class="font-mono text-[10px] uppercase tracking-wider text-amber-400">Local Browser Image Vault</span>
+          <h3 class="font-display text-xl font-bold text-white uppercase">Sync Badges from Phone Gallery</h3>
+        </div>
+        <button onclick="closeGallerySyncModal()" class="tap-target rounded-xl border border-slate-700 px-3.5 py-1.5 font-mono text-xs text-slate-300 hover:border-sky-400 cursor-pointer">
+          CLOSE ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Select each agent's saved badge image (or portrait headshot) from your phone's gallery/Downloads. Choose whether your image is a <strong class="text-sky-300">Full Pre-Made Badge</strong> or a <strong class="text-amber-300">Portrait Headshot</strong> (which wraps inside the metallic S.H.I.E.L.D. template).
+        </p>
+
+        <div id="gallery-sync-list" class="space-y-3">
+          <!-- Populated dynamically for all agents -->
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <button
+            onclick="exportStandaloneHtmlBackup()"
+            class="tap-target rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/25 px-4 py-2.5 font-mono text-xs font-bold text-sky-300 uppercase transition cursor-pointer"
+          >
+            💾 Download Self-Contained Backup (.HTML)
+          </button>
+          <button
+            onclick="closeGallerySyncModal()"
+            class="tap-target rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-mono text-xs font-bold uppercase px-5 py-2.5 transition cursor-pointer"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: FULL AGENT DOSSIER VIEWER ==================== -->
+  <div id="dossier-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-4xl hud-panel hud-corners rounded-2xl overflow-hidden my-auto shadow-2xl">
+      <div class="bg-slate-950 border-b border-slate-800 px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+          <h3 id="dossier-title" class="font-display text-xl font-bold tracking-wider text-white uppercase">CLASSIFIED DOSSIER</h3>
+        </div>
+        <button onclick="closeDossierModal()" class="tap-target rounded-xl border border-slate-700 px-3.5 py-1.5 font-mono text-xs text-slate-300 hover:border-sky-400 cursor-pointer">
+          CLOSE ✕
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Interactive 3D Holographic Badge Viewer -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="holo-stage">
+            <div
+              id="dossier-holo-card"
+              onmousemove="tiltHoloCard(event)"
+              ontouchmove="tiltHoloCard(event)"
+              onmouseleave="resetHoloCard()"
+              ontouchend="resetHoloCard()"
+              class="holo-surface rounded-2xl border border-sky-400/40 shadow-2xl"
+            >
+              <div id="dossier-scan-laser" class="hidden scan-laser"></div>
+              <div id="dossier-badge-render">
+                <!-- Rendered crisp badge (either uploaded full badge or interactive CSS/SVG template) -->
+              </div>
+              <div class="holo-glare"></div>
+            </div>
+          </div>
+
+          <!-- Upload / Verify / Export Action Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              onclick="triggerUploadForAgent(currentDossierAgentId, 'full-badge')"
+              class="tap-target rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-mono text-xs font-bold uppercase px-3 py-2.5 transition cursor-pointer"
+            >
+              📲 Upload Full Badge
+            </button>
+            <button
+              onclick="triggerUploadForAgent(currentDossierAgentId, 'portrait')"
+              class="tap-target rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono text-xs font-bold uppercase px-3 py-2.5 transition cursor-pointer"
+            >
+              🤳 Upload Portrait
+            </button>
+            <button
+              onclick="runDossierVerification()"
+              class="tap-target rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-mono text-xs font-bold uppercase px-3 py-2.5 transition cursor-pointer"
+            >
+              🔍 Verify Seal
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Classified Personnel Metadata & Mission Logs -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-2.5">
+            <p class="font-mono text-[10px] uppercase tracking-wider text-sky-400 border-b border-slate-800 pb-1.5">Credential Specifications</p>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <span class="block font-mono text-[9px] text-slate-500">AGENT NAME</span>
+                <span id="dos-name" class="font-bold text-white"></span>
+              </div>
+              <div>
+                <span class="block font-mono text-[9px] text-slate-500">RANK</span>
+                <span id="dos-rank" class="font-semibold text-amber-400"></span>
+              </div>
+              <div>
+                <span class="block font-mono text-[9px] text-slate-500">SERIAL NO.</span>
+                <span id="dos-serial" class="font-mono text-sky-300"></span>
+              </div>
+              <div>
+                <span class="block font-mono text-[9px] text-slate-500">ID PHOTO NO.</span>
+                <span id="dos-photoid" class="font-mono text-slate-200"></span>
+              </div>
+              <div>
+                <span class="block font-mono text-[9px] text-slate-500">BARCODE / TOP CODE</span>
+                <span id="dos-codes" class="font-mono text-[11px] text-slate-300"></span>
+              </div>
+              <div>
+                <span class="block font-mono text-[9px] text-slate-500">ISSUE / EXP</span>
+                <span id="dos-dates" class="font-mono text-slate-200"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4">
+            <p class="font-mono text-[10px] uppercase tracking-wider text-sky-400 border-b border-slate-800 pb-1.5 mb-2">Mission Clearance Logs</p>
+            <ul id="dos-logs" class="space-y-1.5 font-mono text-[11px] text-slate-300"></ul>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 flex flex-col gap-2">
+            <p id="dos-verify-banner" class="font-mono text-xs font-bold text-emerald-400">BIOMETRIC &amp; HOLOGRAPHIC SEAL: VERIFIED</p>
+            <button
+              onclick="exportStandaloneHtmlBackup()"
+              class="tap-target w-full rounded-xl border border-slate-700 hover:border-sky-400 bg-slate-900 px-3 py-2 font-mono text-[11px] text-slate-200 transition cursor-pointer"
+            >
+              💾 Export Portable HTML With Uploaded Images
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: AVENGERS INITIATIVE TACTICAL DOSSIER MODAL ==================== -->
+  <div id="avenger-dossier-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-3xl hud-panel hud-corners rounded-2xl overflow-hidden my-auto shadow-2xl">
+      <div class="bg-slate-950 border-b border-slate-800 px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="h-2.5 w-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <h3 id="av-modal-header" class="font-display text-xl font-bold tracking-wider text-white uppercase">AVENGERS INITIATIVE DOSSIER</h3>
+        </div>
+        <button onclick="closeAvengerDossierModal()" class="tap-target rounded-xl border border-slate-700 px-3.5 py-1.5 font-mono text-xs text-slate-300 hover:border-amber-400 cursor-pointer">
+          CLOSE ✕
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-7 space-y-5">
+        <!-- Top Identity Banner -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div class="flex items-center gap-4">
+            <div id="av-modal-icon" class="h-16 w-16 shrink-0 rounded-2xl border border-amber-400/50 bg-slate-900 flex items-center justify-center text-3xl shadow-lg"></div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="av-modal-code" class="font-mono text-xs font-bold text-amber-400"></span>
+                <span id="av-modal-tier" class="rounded bg-sky-500/15 border border-sky-400/40 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300"></span>
+              </div>
+              <h4 id="av-modal-codename" class="font-display text-3xl font-extrabold text-white uppercase mt-0.5"></h4>
+              <p id="av-modal-realname" class="font-mono text-xs text-slate-400 uppercase"></p>
+            </div>
+          </div>
+          <div class="rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-3.5 py-2 text-left sm:text-right">
+            <span class="block font-mono text-[9px] text-emerald-300">INITIATIVE STATUS</span>
+            <span id="av-modal-status" class="font-mono text-xs font-bold text-white"></span>
+          </div>
+        </div>
+
+        <!-- Tactical Profile & Abilities Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl border border-slate-800 bg-slate-950/85 p-4 space-y-2">
+            <p class="font-mono text-[10px] uppercase tracking-wider text-sky-400">S.H.I.E.L.D. Psychological &amp; Field Assessment</p>
+            <p id="av-modal-bio" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <div class="rounded-xl border border-slate-800 bg-slate-950/85 p-4 space-y-2.5">
+            <p class="font-mono text-[10px] uppercase tracking-wider text-amber-400">Capabilities &amp; Combat Specialization</p>
+            <ul id="av-modal-powers" class="space-y-1.5 font-mono text-xs text-slate-200"></ul>
+          </div>
+        </div>
+
+        <!-- Combat Telemetry Bars -->
+        <div class="rounded-xl border border-slate-800 bg-slate-950/85 p-4">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-sky-400 mb-3">S.H.I.E.L.D. Threat &amp; Readiness Metrics</p>
+          <div id="av-modal-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Surveillance & Field Photo Gallery (3 Uploadable Slots per Dossier) -->
+        <div id="av-modal-gallery-section" class="rounded-xl border border-slate-800 bg-slate-950/85 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-wider text-amber-400">Surveillance &amp; Field Imagery</p>
+              <p class="text-[11px] text-slate-400">Tap any frame below to upload a photo from your device gallery (saved offline).</p>
+            </div>
+            <button
+              type="button"
+              onclick="triggerAvengerPhotoUpload(currentAvengerDossierId, getNextAvengerSlotIndex(currentAvengerDossierId))"
+              class="tap-target rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-2 font-mono text-[11px] font-bold text-sky-300 uppercase transition cursor-pointer"
+            >
+              📲 Upload Image to Dossier
+            </button>
+          </div>
+          <div id="av-modal-photos-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Classified Unlock Action Box (Shown when inspecting Nick Fury's Locked File) -->
+        <div id="av-modal-unlock-box" class="hidden rounded-xl border border-red-500/50 bg-red-950/30 p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <p class="font-mono text-xs font-bold uppercase text-red-400">🔒 ENCRYPTED OMEGA-LEVEL FILE // DEPUTY DIRECTOR OVERRIDE ONLY</p>
+              <p id="av-modal-unlock-desc" class="text-xs text-slate-300 mt-0.5">
+                Restricted to <strong class="text-amber-300">Deputy Director Lionni Bayard</strong>. Enter the Deputy Director's personal clearance code to decrypt Director Nick Fury's MIA file.
+              </p>
+            </div>
+            <button
+              id="av-modal-direct-unlock-btn"
+              onclick="unlockNickFuryFile()"
+              class="hidden tap-target w-full sm:w-auto shrink-0 rounded-xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-4 py-2.5 shadow-lg transition cursor-pointer"
+            >
+              🔓 Decrypt Classified File
+            </button>
+          </div>
+
+          <!-- Override Code Prompt (Shown if logged in as Paris, Carson, or another agent) -->
+          <form id="av-modal-override-form" onsubmit="unlockNickFuryFile(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-red-500/30">
+            <input
+              type="password"
+              id="fury-override-code-input"
+              placeholder="Enter Deputy Director Override Code"
+              autocomplete="off"
+              class="tap-target flex-1 rounded-xl border border-red-400/50 bg-slate-950 px-3.5 py-2.5 font-mono text-xs uppercase tracking-widest text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              class="tap-target shrink-0 rounded-xl bg-gradient-to-r from-red-500 to-amber-500 hover:from-red-400 hover:to-amber-400 text-slate-950 font-mono text-xs font-bold uppercase tracking-wider px-4 py-2.5 shadow-lg transition cursor-pointer"
+            >
+              🔓 Authorize &amp; Decrypt
+            </button>
+          </form>
+          <p id="fury-override-denied-msg" class="hidden font-mono text-xs font-bold uppercase tracking-wider text-red-400">
+            ⛔ ACCESS DENIED — INVALID OVERRIDE CODE
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    /**
+     * Baked-in Standalone Data Store (populated automatically if user clicks "Export Offline HTML")
+     */
+    window.__BAKED_BADGE_IMAGES__ = window.__BAKED_BADGE_IMAGES__ || {};
+    window.__BAKED_CUSTOM_AGENTS__ = window.__BAKED_CUSTOM_AGENTS__ || [];
+    window.__BAKED_AVENGER_PHOTOS__ = window.__BAKED_AVENGER_PHOTOS__ || {};
+
+    /**
+     * Exact Preloaded S.H.I.E.L.D. Roster matching user's three badges + personal login codes
+     */
+    const PRELOADED_ROSTER = [
+      {
+        id: 'agent-lionni-bayard',
+        accessCode: 'SH-701',
+        codeAliases: ['SH-701', 'SH701', '701', 'LIONNI'],
+        welcomeBanner: 'Welcome back, Deputy Director Lionni Bayard. Full Level 7 Command Override is online.',
+        name: 'LIONNI BAYARD',
+        rank: 'DEPUTY DIRECTOR',
+        clearance: 'LEVEL 7',
+        clearanceNum: '7',
+        division: 'FIELD OPERATIONS',
+        serialNo: 'SH-084-3921A',
+        photoId: '4281-SH',
+        issueDate: '20DEC2026',
+        expDate: 'INDEFINITE',
+        barcodeText: 'A 078853',
+        topCode: 'MX-40283 D8214 7KX45',
+        status: 'ACTIVE // COMMAND',
+        missionLogs: [
+          '[20DEC2026] Deputy Director Level 7 Command Override active.',
+          '[15DEC2026] Authorized Triskelion Helicarrier tactical deployment.',
+          '[04DEC2026] Strategic Homeland Threat Assessment cleared.'
+        ]
+      },
+      {
+        id: 'agent-paris-smith',
+        accessCode: 'SH-702',
+        codeAliases: ['SH-702', 'SH702', '702', 'PARIS'],
+        welcomeBanner: 'Welcome to Command HQ, Special Field Agent Paris Smith. Tactical Recon & Field Ops systems ready.',
+        name: 'PARIS SMITH',
+        rank: 'SPECIAL FIELD AGENT',
+        clearance: 'LEVEL 7',
+        clearanceNum: '7',
+        division: 'FIELD OPERATIONS',
+        serialNo: 'SH-084-3921A',
+        photoId: '4281-SH',
+        issueDate: '20DEC2026',
+        expDate: 'INDEFINITE',
+        barcodeText: 'A 078853',
+        topCode: 'MX-40283 D8214 7KX45',
+        status: 'ACTIVE // FIELD OPS',
+        missionLogs: [
+          '[20DEC2026] Special Field Agent Level 7 credentials issued.',
+          '[16DEC2026] Completed Covert Reconnaissance & Perimeter Sweep.',
+          '[09DEC2026] Tactical Comms & Extraction certification verified.'
+        ]
+      },
+      {
+        id: 'agent-carson-bayard',
+        accessCode: 'SH-703',
+        codeAliases: ['SH-703', 'SH703', '703', 'CARSON'],
+        welcomeBanner: 'Welcome to Command HQ, Special Field Agent Carson Bayard. Cyber-Intel & Drone Telemetry channels online.',
+        name: 'CARSON BAYARD',
+        rank: 'SPECIAL FIELD AGENT',
+        clearance: 'LEVEL 7',
+        clearanceNum: '7',
+        division: 'FIELD OPERATIONS',
+        serialNo: 'SH-084-5129B',
+        photoId: '5923-SH',
+        issueDate: '20DEC2026',
+        expDate: 'INDEFINITE',
+        barcodeText: 'A 081492',
+        topCode: 'MX-40283 D8214 7KX45',
+        status: 'ACTIVE // FIELD OPS',
+        missionLogs: [
+          '[20DEC2026] Special Field Agent Level 7 credentials issued.',
+          '[17DEC2026] Led Drone Telemetry & Cyber-Intel Decryption.',
+          '[10DEC2026] Level 7 Tactical Simulation passed with honors.'
+        ]
+      }
+    ];
+
+    /**
+     * Classified Avengers Initiative Roster:
+     * - Command Strike Leadership (Lionni Bayard, Commander Maria Hill, Agent Phil Coulson, Paris Smith, Carson Bayard)
+     * - Core Avengers Operatives in chronological order of recruitment
+     * - Archived & Imminent Threats in chronological order of encounter
+     * - Encrypted Omega File on Director Nick Fury (Missing in Action)
+     */
+    const AVENGERS_INITIATIVE_ROSTER = [
+      {
+        id: 'av-lionni-bayard',
+        category: 'COMMAND',
+        fileCode: 'AV-CMD-01',
+        codename: 'DEPUTY DIRECTOR BAYARD',
+        realName: 'LIONNI BAYARD',
+        role: 'S.H.I.E.L.D. COMMAND LIAISON // LEVEL 7',
+        clearance: 'LEVEL 7 // COMMAND OVERRIDE',
+        status: 'ACTIVE // STRIKE COMMAND',
+        icon: '🦅',
+        summary: 'Serves as the primary S.H.I.E.L.D. executive liaison to the Avengers Initiative, coordinating rapid Helicarrier deployment, threat intelligence, and multi-team tactical operations.',
+        capabilities: [
+          'Level 7 Strategic Command & Helicarrier Authorization',
+          'Multi-Team Tactical Coordination & Crisis Logistics',
+          'Counter-Intelligence & Anomaly Containment Oversight'
+        ],
+        stats: { intelligence: 96, combat: 88, leadership: 98 }
+      },
+      {
+        id: 'av-maria-hill',
+        category: 'COMMAND',
+        fileCode: 'AV-CMD-02',
+        codename: 'COMMANDER MARIA HILL',
+        realName: 'MARIA HILL',
+        role: 'DEPUTY DIRECTOR OF FIELD INTELLIGENCE // LEAD INVESTIGATOR',
+        clearance: 'LEVEL 7 // EYES ONLY',
+        status: 'ACTIVE // LEAD INVESTIGATOR',
+        icon: '🛰️',
+        summary: 'Currently leading S.H.I.E.L.D.’s highest-priority deep-space intelligence investigation—tracking the imminent Omega-level cosmic threat approaching Earth while cross-referencing Director Nick Fury’s last known off-grid coordinates.',
+        capabilities: [
+          'Lead Investigator: Imminent Omega-Level Threat & Fury MIA Case',
+          'Helicarrier Bridge Command & Global Satellite Surveillance',
+          'Elite Marksman, Hand-to-Hand Combatant & Tactical Strategist'
+        ],
+        stats: { intelligence: 95, combat: 89, leadership: 96 }
+      },
+      {
+        id: 'av-phil-coulson',
+        category: 'COMMAND',
+        fileCode: 'AV-CMD-03',
+        codename: 'AGENT PHIL COULSON',
+        realName: 'PHILLIP J. COULSON',
+        role: 'SENIOR AVENGERS INITIATIVE LIAISON // IN MEMORIAM',
+        clearance: 'LEVEL 7 // HONORED LEGACY',
+        status: 'FALLEN IN THE LINE OF DUTY // HONORED',
+        isFallenHonor: true,
+        icon: '🎖️',
+        summary: 'Posthumously awarded the Purple Heart and the Medal of Honor for extraordinary heroism above and beyond the call of duty. Instrumental in assembling the founding Avengers roster, Agent Coulson stood his post aboard the Helicarrier during Loki’s incursion—making the ultimate sacrifice in defense of his fellow agents and inspiring the Avengers to unite as Earth’s Mightiest Heroes.',
+        capabilities: [
+          'Decorations: Purple Heart & Medal of Honor (Posthumous)',
+          'Founding Architect of Avengers Initiative Field Recruitment',
+          'Unwavering Courage, Tactical Espionage & Moral Leadership'
+        ],
+        stats: { intelligence: 93, combat: 86, leadership: 97 }
+      },
+      {
+        id: 'av-paris-smith',
+        category: 'COMMAND',
+        fileCode: 'AV-CMD-04',
+        codename: 'AGENT PARIS SMITH',
+        realName: 'PARIS SMITH',
+        role: 'SPECIAL FIELD AGENT // RECON & EXTRACTION',
+        clearance: 'LEVEL 7 // FIELD OPS',
+        status: 'ACTIVE // RAPID RESPONSE',
+        icon: '🎯',
+        summary: 'Elite S.H.I.E.L.D. Special Field Agent assigned to Avengers Initiative advance reconnaissance, covert perimeter security, and high-risk civilian extraction.',
+        capabilities: [
+          'Covert Reconnaissance & Tactical Infiltration',
+          'Close-Quarters Combat & Advanced Ballistics',
+          'Field Comms Synchronization & Civilian Extraction'
+        ],
+        stats: { intelligence: 91, combat: 92, leadership: 89 }
+      },
+      {
+        id: 'av-carson-bayard',
+        category: 'COMMAND',
+        fileCode: 'AV-CMD-05',
+        codename: 'AGENT CARSON BAYARD',
+        realName: 'CARSON BAYARD',
+        role: 'SPECIAL FIELD AGENT // CYBER-INTEL & DRONES',
+        clearance: 'LEVEL 7 // FIELD OPS',
+        status: 'ACTIVE // CYBER & TELEMETRY',
+        icon: '📡',
+        summary: 'Specializes in autonomous drone reconnaissance, encrypted satellite telemetry, and real-time electronic countermeasures supporting Avengers field engagements.',
+        capabilities: [
+          'Autonomous Tactical Drone Swarm & Orbital Telemetry',
+          'Cryptographic Decryption & Electronic Countermeasures',
+          'Rapid Battlefield Threat Mapping & Comms Relay'
+        ],
+        stats: { intelligence: 95, combat: 87, leadership: 88 }
+      },
+      {
+        id: 'av-iron-man',
+        category: 'HEROES',
+        fileCode: 'AV-01 // RECRUIT #01',
+        codename: 'IRON MAN',
+        realName: 'ANTHONY EDWARD "TONY" STARK',
+        role: 'FOUNDING AVENGER // CONSULTANT & ARMORED TACTICIAN',
+        clearance: 'INITIATIVE ALPHA',
+        status: 'ACTIVE // CONSULTANT',
+        icon: '🦾',
+        summary: 'First candidate contacted for the Avengers Initiative by Director Fury. Genius billionaire engineer and futurist operating powered exoskeletal armor equipped with repulsor flight, directed-energy weapons, and A.I. telemetry.',
+        capabilities: [
+          'Mark-Series Powered Exo-Armor & Supersonic Flight',
+          'Arc Reactor Clean Energy & Repulsor Weaponry',
+          'Genius-Level Engineering, Robotics & Threat Analytics'
+        ],
+        stats: { intelligence: 99, combat: 92, leadership: 91 }
+      },
+      {
+        id: 'av-black-widow',
+        category: 'HEROES',
+        fileCode: 'AV-02 // RECRUIT #02',
+        codename: 'BLACK WIDOW',
+        realName: 'NATALIA ALIANOVNA "NATASHA" ROMANOFF',
+        role: 'FOUNDING AVENGER // MASTER ESPIONAGE OPERATIVE',
+        clearance: 'LEVEL 7 // INITIATIVE ALPHA',
+        status: 'ACTIVE // COVERT OPS',
+        icon: '🕷️',
+        summary: 'Second operative brought onto the Avengers Initiative roster. Former elite intelligence operative turned premier S.H.I.E.L.D. agent and founding Avenger specializing in infiltration, interrogation, and martial combat.',
+        capabilities: [
+          'Master Martial Artist, Acrobat & Marksman',
+          'Electroshock Widow’s Bite Gauntlets & Tactical Gear',
+          'Deep-Cover Espionage, Counter-Interrogation & Linguistics'
+        ],
+        stats: { intelligence: 94, combat: 94, leadership: 90 }
+      },
+      {
+        id: 'av-hawkeye',
+        category: 'HEROES',
+        fileCode: 'AV-03 // RECRUIT #03',
+        codename: 'HAWKEYE',
+        realName: 'CLINTON FRANCIS "CLINT" BARTON',
+        role: 'FOUNDING AVENGER // PRECISION MARKSMAN',
+        clearance: 'LEVEL 7 // INITIATIVE ALPHA',
+        status: 'ACTIVE // OVERWATCH',
+        icon: '🏹',
+        summary: 'Third operative integrated into the Initiative through S.H.I.E.L.D. Special Operations. Unmatched tactical archer and reconnaissance specialist providing high-ground overwatch and precision trick-arrow support.',
+        capabilities: [
+          'Near-Perfect Visual Acuity & Pinpoint Marksmanship',
+          'Custom Trick-Arrow Arsenal (EMP, Explosive, Grapple)',
+          'Tactical Overwatch, Stealth & Close-Quarters Combat'
+        ],
+        stats: { intelligence: 87, combat: 91, leadership: 86 }
+      },
+      {
+        id: 'av-captain-america',
+        category: 'HEROES',
+        fileCode: 'AV-04 // RECRUIT #04',
+        codename: 'CAPTAIN AMERICA',
+        realName: 'STEVEN GRANT "STEVE" ROGERS',
+        role: 'FOUNDING AVENGER // FIELD COMMANDER',
+        clearance: 'LEVEL 8 // INITIATIVE ALPHA',
+        status: 'ACTIVE // FIELD LEADER',
+        icon: '🛡️',
+        summary: 'Fourth hero recruited following his recovery from the Arctic ice. World War II Super-Soldier and tactical field commander wielding an indestructible Vibranium-alloy shield.',
+        capabilities: [
+          'Peak Human Strength, Speed, Stamina & Reflexes',
+          'Vibranium Shield Mastery & Ricochet Ballistics',
+          'Master Battlefield Strategist & Inspirational Leader'
+        ],
+        stats: { intelligence: 88, combat: 96, leadership: 100 }
+      },
+      {
+        id: 'av-hulk',
+        category: 'HEROES',
+        fileCode: 'AV-05 // RECRUIT #05',
+        codename: 'THE HULK',
+        realName: 'DR. ROBERT BRUCE BANNER',
+        role: 'FOUNDING AVENGER // GAMMA PHYSICIST & HEAVY ASSAULT',
+        clearance: 'INITIATIVE ALPHA',
+        status: 'ACTIVE // HEAVY CONTAINMENT',
+        icon: '⚛️',
+        summary: 'Fifth founding member recruited via Agent Romanoff in Kolkata. World-renowned nuclear physicist possessing seven PhDs whose gamma-irradiated physiology transforms into a virtually unstoppable force.',
+        capabilities: [
+          'Limitless Gamma-Fueled Physical Strength & Durability',
+          'Accelerated Cellular Regeneration & Extreme Resilience',
+          'World-Leading Authority in Gamma Radiation & Biochemistry'
+        ],
+        stats: { intelligence: 98, combat: 99, leadership: 78 }
+      },
+      {
+        id: 'av-thor',
+        category: 'HEROES',
+        fileCode: 'AV-06 // RECRUIT #06',
+        codename: 'THOR ODINSON',
+        realName: 'THOR ODINSON OF ASGARD',
+        role: 'FOUNDING AVENGER // COSMIC & EXTRATERRESTRIAL DEFENSE',
+        clearance: 'INITIATIVE ALPHA',
+        status: 'ACTIVE // OFF-WORLD / EARTH',
+        icon: '⚡',
+        summary: 'Sixth and final founding member to join during the Battle of New York. Asgardian warrior prince commanding elemental lightning and enchanted Uru weaponry to defend Midgard from cosmic threats.',
+        capabilities: [
+          'Electrokinesis, Storm Manipulation & Flight',
+          'Asgardian God-Tier Strength, Longevity & Invulnerability',
+          'Wielder of Enchanted Uru Weaponry (Mjolnir / Stormbreaker)'
+        ],
+        stats: { intelligence: 84, combat: 99, leadership: 92 }
+      },
+      {
+        id: 'av-ant-man',
+        category: 'HEROES',
+        fileCode: 'AV-07 // RECRUIT #07',
+        codename: 'ANT-MAN',
+        realName: 'SCOTT EDWARD HARRIS LANG',
+        role: 'PYM-PARTICLE INFILTRATION & QUANTUM SPECIALIST',
+        clearance: 'INITIATIVE BETA',
+        status: 'ACTIVE // SUBATOMIC OPS',
+        icon: '🐜',
+        summary: 'Seventh hero brought into Avengers operations during the Sokovia Accords deployment. Electronics engineer utilizing Dr. Hank Pym’s subatomic Pym-Particle suit to alter scale instantaneously.',
+        capabilities: [
+          'Instant Subatomic Shrinking & Giant-Man Scale Expansion',
+          'Quantum Realm Navigation & Subatomic Recon',
+          'Cybernetic Ant Communication & Electronics Bypass'
+        ],
+        stats: { intelligence: 86, combat: 85, leadership: 82 }
+      },
+      {
+        id: 'av-spider-man',
+        category: 'HEROES',
+        fileCode: 'AV-08 // RECRUIT #08',
+        codename: 'SPIDER-MAN',
+        realName: 'PETER BENJAMIN PARKER',
+        role: 'URBAN RAPID RESPONSE & RECONNAISSANCE',
+        clearance: 'INITIATIVE BETA',
+        status: 'ACTIVE // METRO SECTOR',
+        icon: '🕸️',
+        summary: 'Eighth hero recruited by Tony Stark during the Leipzig deployment. Gifted young scientist possessing arachnid-enhanced strength, agility, precognitive danger sense, and high-tensile synthetic web-shooters.',
+        capabilities: [
+          'Precognitive "Spider-Sense" & Superhuman Reflexes',
+          'Proportional Arachnid Strength & Wall-Crawling',
+          'Custom Web-Fluid Tech & Stark-Engineered Tactical Suit'
+        ],
+        stats: { intelligence: 93, combat: 91, leadership: 84 }
+      },
+      {
+        id: 'av-black-panther',
+        category: 'HEROES',
+        fileCode: 'AV-09 // RECRUIT #09',
+        codename: 'BLACK PANTHER',
+        realName: 'KING T’CHALLA OF WAKANDA',
+        role: 'SOVEREIGN ALLY // VIBRANIUM TACTICAL SPECIALIST',
+        clearance: 'INITIATIVE ALPHA // SOVEREIGN',
+        status: 'ACTIVE // WAKANDA EMBASSY',
+        icon: '🐾',
+        summary: 'Ninth hero to align with the Avengers roster. Sovereign protector of Wakanda enhanced by the Heart-Shaped Herb and outfitted in kinetic-absorbing Vibranium weave armor.',
+        capabilities: [
+          'Kinetic-Energy Absorbing Vibranium Panther Habit',
+          'Heart-Shaped Herb Enhanced Speed, Strength & Senses',
+          'Master Martial Artist, Tactician & Global Statesman'
+        ],
+        stats: { intelligence: 95, combat: 97, leadership: 98 }
+      },
+      {
+        id: 'av-doctor-strange',
+        category: 'HEROES',
+        fileCode: 'AV-10 // RECRUIT #10',
+        codename: 'DOCTOR STRANGE',
+        realName: 'DR. STEPHEN VINCENT STRANGE',
+        role: 'MASTER OF THE MYSTIC ARTS // DIMENSIONAL DEFENSE',
+        clearance: 'INITIATIVE OMEGA // ARCANE',
+        status: 'ACTIVE // SANCTUM SANCTORUM',
+        icon: '🔮',
+        summary: 'Tenth hero to join forces with the Avengers during the Black Order incursion. Former neurosurgeon and Master of the Mystic Arts guarding Earth against extradimensional and magical threats.',
+        capabilities: [
+          'Eldritch Spellcasting, Sling-Ring Portals & Mirror Dimension',
+          'Cloak of Levitation & Relic Mastery',
+          'Multiversal Threat Assessment & Astral Projection'
+        ],
+        stats: { intelligence: 97, combat: 95, leadership: 90 }
+      },
+      {
+        id: 'av-captain-marvel',
+        category: 'HEROES',
+        fileCode: 'AV-11 // RECRUIT #11',
+        codename: 'CAPTAIN MARVEL',
+        realName: 'CAROL SUSAN JANE DANVERS',
+        role: 'COSMIC VANGUARD // INTERSTELLAR DEFENSE',
+        clearance: 'INITIATIVE OMEGA // COSMIC',
+        status: 'ACTIVE // DEEP SPACE PATROL',
+        icon: '🌟',
+        summary: 'Eleventh hero to answer Director Fury’s emergency pager beacon. Former U.S. Air Force pilot imbued with Tesseract-derived cosmic energy, capable of interstellar flight and binary photon projection.',
+        capabilities: [
+          'Binary Cosmic Energy Absorption & Photon Blasts',
+          'Faster-Than-Light Interstellar Flight & Space Survival',
+          'Near-Invulnerability & Capital-Ship Destructive Output'
+        ],
+        stats: { intelligence: 89, combat: 100, leadership: 94 }
+      },
+      {
+        id: 'av-enemy-red-skull',
+        category: 'ENEMIES',
+        fileCode: 'THREAT-01 // ENCOUNTER #01 (1945)',
+        codename: 'RED SKULL',
+        realName: 'JOHANN SCHMIDT',
+        role: 'FOUNDER OF HYDRA // TESSERACT WEAPONS DIVISION',
+        clearance: 'THREAT ARCHIVE // CLASS 7',
+        status: 'DEFEATED',
+        icon: '💀',
+        summary: 'First major adversary encountered by Captain America in 1945. Commander of HYDRA’s deep-science division who sought global domination using Tesseract-powered weaponry before being neutralized aboard the Valkyrie.',
+        capabilities: [
+          'Early Super-Soldier Serum Physiology',
+          'HYDRA Tesseract Energy Weaponry & Global Sleeper Cells',
+          'Ruthless Ideological & Paramilitary Command'
+        ],
+        stats: { intelligence: 91, combat: 85, leadership: 92 }
+      },
+      {
+        id: 'av-enemy-loki',
+        category: 'ENEMIES',
+        fileCode: 'THREAT-02 // ENCOUNTER #02 (2012)',
+        codename: 'LOKI LAUFEYSON',
+        realName: 'LOKI OF JOTUNHEIM / ASGARD',
+        role: 'CHITAURI INVASION COMMANDER // BATTLE OF NEW YORK',
+        clearance: 'THREAT ARCHIVE // CLASS 8',
+        status: 'DEFEATED',
+        icon: '🐍',
+        summary: 'Second major threat and catalyst for the founding Avengers assembly in 2012. Wielded the Mind-Stone Scepter to open a wormhole over Manhattan and lead the Chitauri invasion before being defeated by the Avengers.',
+        capabilities: [
+          'Asgardian Illusion Projection, Duplication & Sorcery',
+          'Mind-Stone Scepter Subjugation & Chitauri Fleet Command',
+          'Frost Giant Durability & Master Manipulation'
+        ],
+        stats: { intelligence: 95, combat: 88, leadership: 87 }
+      },
+      {
+        id: 'av-enemy-ultron',
+        category: 'ENEMIES',
+        fileCode: 'THREAT-03 // ENCOUNTER #03 (2015)',
+        codename: 'ULTRON',
+        realName: 'ULTRON SENTIENT A.I. NETWORK',
+        role: 'ROGUE ARTIFICIAL INTELLIGENCE // SOKOVIA EXTINCTION EVENT',
+        clearance: 'THREAT ARCHIVE // CLASS 9',
+        status: 'DEFEATED',
+        icon: '🤖',
+        summary: 'Third major adversary encountered in 2015. Self-evolving artificial intelligence born from the Mind Stone that hijacked global networks and lifted Novi Grad to trigger a global extinction event before being purged in Sokovia.',
+        capabilities: [
+          'Distributed Sub-Ultron Drone Hive-Mind & Net Infiltration',
+          'Vibranium-Reinforced Primary Chassis & Gravity Weapons',
+          'Instantaneous Algorithmic Tactical Adaptation'
+        ],
+        stats: { intelligence: 99, combat: 94, leadership: 93 }
+      },
+      {
+        id: 'av-enemy-hela',
+        category: 'ENEMIES',
+        fileCode: 'THREAT-04 // ENCOUNTER #04 (2017)',
+        codename: 'HELA ODINSDOTTIR',
+        realName: 'HELA, GODDESS OF DEATH',
+        role: 'ASGARDIAN CONQUEROR // RAGNAROK INCIDENT',
+        clearance: 'THREAT ARCHIVE // CLASS 9',
+        status: 'DEFEATED',
+        icon: '🗡️',
+        summary: 'Fourth major threat logged during the 2017 Asgardian crisis. Firstborn of Odin who shattered Mjolnir and seized Asgard with her undead Berserker army before being defeated during the Ragnarok prophecy.',
+        capabilities: [
+          'Limitless Necrosword Manifestation & Projectile Barrages',
+          'Asgardian-Tethered Immortality & Undead Army Resurrection',
+          'Overwhelming Close-Quarters & Elemental Combat Mastery'
+        ],
+        stats: { intelligence: 88, combat: 99, leadership: 91 }
+      },
+      {
+        id: 'av-enemy-thanos',
+        category: 'ENEMIES',
+        fileCode: 'THREAT-05 // ENCOUNTER #05 (2018–2023)',
+        codename: 'THANOS',
+        realName: 'THANOS OF TITAN',
+        role: 'WARLORD OF THE BLACK ORDER // INFINITY GAUNTLET CRISIS',
+        clearance: 'THREAT ARCHIVE // OMEGA-10',
+        status: 'DEFEATED',
+        icon: '🧤',
+        summary: 'Fifth and deadliest historical adversary encountered across the Infinity War and Earth’s final stand. Assembled all six Infinity Stones to wipe out half of all life in the universe before the united Avengers reversed the Blip and defeated his armada.',
+        capabilities: [
+          'Titanian Eternal Physiology & Unmatched Melee Mastery',
+          'Command of the Black Order, Chitauri & Outrider Legions',
+          'Former Wielder of the Completed Infinity Gauntlet'
+        ],
+        stats: { intelligence: 96, combat: 100, leadership: 99 }
+      },
+      {
+        id: 'av-enemy-omega-incoming',
+        category: 'ENEMIES',
+        fileCode: 'THREAT-OMEGA-99 // ENCOUNTER #06 (INBOUND)',
+        codename: 'ENTITY X-0 // DEEP-SPACE ANOMALY',
+        realName: 'UNKNOWN EXTRAGALACTIC CONVERGENCE',
+        role: 'UNIDENTIFIED COSMIC ENTITY // SECTOR 00 APPROACH VECTOR',
+        clearance: 'ACTIVE OMEGA ALERT // EYES ONLY',
+        status: 'IMMINENT OMEGA LEVEL THREAT APPROACHING',
+        isImminentThreat: true,
+        icon: '☄️',
+        summary: 'CRITICAL S.H.I.E.L.D. DEEP-SPACE TELEMETRY ALERT: Massive gravitational and tachyon distortions detected inbound toward Earth’s solar perimeter. Energy signatures exceed all prior Infinity-tier benchmarks. Full Avengers mobilization ordered.',
+        capabilities: [
+          'Planet-Scale Tachyon & Gravitational Distortion Field',
+          'Unidentified Sub-Space Warp Trajectory Toward Earth',
+          'Complete Electronic & Satellite Sensor Interference'
+        ],
+        stats: { intelligence: 100, combat: 100, leadership: 100 }
+      },
+      {
+        id: 'av-nick-fury',
+        category: 'CLASSIFIED',
+        fileCode: 'AV-OMEGA-00',
+        codename: 'DIRECTOR NICK FURY',
+        realName: 'NICHOLAS JOSEPH FURY',
+        role: 'FORMER DIRECTOR OF S.H.I.E.L.D. // ARCHITECT OF THE INITIATIVE',
+        clearance: 'LEVEL 10 // OMEGA ENCRYPTED',
+        isLockedFile: true,
+        iconLocked: '🔒',
+        iconUnlocked: '👁️',
+        statusLocked: 'LOCKED // LEVEL 10 ENCRYPTED',
+        statusUnlocked: 'MISSING IN ACTION (MIA) // OFF-GRID',
+        summaryLocked: 'CLASSIFIED OMEGA-LEVEL FILE. Contents sealed under Level 10 Executive Encryption. Deputy Director Level 7 Command Override required to decrypt current operational whereabouts.',
+        summaryUnlocked: 'ALERT — MISSING IN ACTION (MIA): Director Nick Fury vanished off-grid following an unscheduled deep-cover orbital rendezvous. All S.H.I.E.L.D. tracking beacons, encrypted pagers, and biometric relays went dark 72 hours ago. Deputy Director Lionni Bayard has assumed active command while search protocols remain covert.',
+        capabilitiesLocked: [
+          '[REDACTED — LEVEL 10 CLEARANCE REQUIRED]',
+          '[REDACTED — BIOMETRIC DECRYPTION NEEDED]',
+          '[REDACTED — EYES ONLY]'
+        ],
+        capabilitiesUnlocked: [
+          'STATUS: Missing in Action (MIA) — Last pinged in Low-Earth Orbit Sector 9',
+          'Architect of the Avengers Initiative & Level 10 Contingency Vaults',
+          'Master Strategist, Espionage Director & Compartmentalized Intel Chief'
+        ],
+        stats: { intelligence: 98, combat: 90, leadership: 100 }
+      }
+    ];
+
+    const STORAGE_IMAGES_KEY = 'shield_offline_badge_images_v2';
+    const STORAGE_CUSTOM_AGENTS_KEY = 'shield_offline_custom_agents_v2';
+    const STORAGE_AVENGER_PHOTOS_KEY = 'shield_offline_avenger_photos_v1';
+
+    let pendingUploadAgentId = null;
+    let pendingUploadMode = 'full-badge';
+    let pendingAvengerPhotoHeroId = null;
+    let pendingAvengerPhotoSlot = 0;
+    let currentAvengerDossierId = null;
+    let registerTempImage = null;
+    let currentDossierAgentId = null;
+    let activeOperatorAgent = PRELOADED_ROSTER[0];
+    let avengersFilterCategory = 'ALL';
+    let nickFuryFileUnlocked = false;
+    let flippedCardIds = new Set();
+    let selectedPrintIds = new Set(['agent-lionni-bayard', 'agent-paris-smith', 'agent-carson-bayard']);
+    let audioMuted = false;
+    let hqClockInterval = null;
+    let fpHoldInterval = null;
+    let fpHoldStartTime = 0;
+    let fpActiveElement = null;
+    let fpActiveAgentId = null;
+
+    /**
+     * Subtle Web Audio API Sci-Fi Confirmation Beeps (Zero external audio URLs)
+     */
+    function playTacticalTone(type = 'beep') {
+      if (audioMuted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'grant') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } else if (type === 'scan') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(760, now);
+          osc.frequency.setValueAtTime(880, now + 0.06);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(640, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (e) {
+        // Ignore audio context restrictions if not yet interacted
+      }
+    }
+
+    function toggleAudioMute() {
+      audioMuted = !audioMuted;
+      const welcomeBtn = document.getElementById('welcome-audio-btn');
+      const loginBtn = document.getElementById('login-audio-btn');
+      const headerBtn = document.getElementById('header-audio-btn');
+      if (welcomeBtn) welcomeBtn.textContent = audioMuted ? '🔇 MUTED' : '🔊 SFX ON';
+      if (loginBtn) loginBtn.textContent = audioMuted ? '🔇 MUTED' : '🔊 SFX ON';
+      if (headerBtn) headerBtn.textContent = audioMuted ? '🔇' : '🔊';
+      if (!audioMuted) playTacticalTone('beep');
+    }
+
+    /**
+     * Retrieve Stored Image Map: { [agentId]: { dataUrl: string, mode: 'full-badge' | 'portrait' } }
+     */
+    function getStoredImagesMap() {
+      try {
+        const local = JSON.parse(localStorage.getItem(STORAGE_IMAGES_KEY) || '{}');
+        return { ...window.__BAKED_BADGE_IMAGES__, ...local };
+      } catch (e) {
+        return { ...window.__BAKED_BADGE_IMAGES__ };
+      }
+    }
+
+    function saveStoredImage(agentId, dataUrl, mode = 'full-badge') {
+      try {
+        const current = getStoredImagesMap();
+        current[agentId] = { dataUrl, mode };
+        localStorage.setItem(STORAGE_IMAGES_KEY, JSON.stringify(current));
+        return true;
+      } catch (e) {
+        showToast('STORAGE FULL', 'Browser localStorage limit reached. Try uploading a slightly smaller image.', true);
+        return false;
+      }
+    }
+
+    function removeStoredImage(agentId) {
+      const current = getStoredImagesMap();
+      delete current[agentId];
+      if (window.__BAKED_BADGE_IMAGES__) delete window.__BAKED_BADGE_IMAGES__[agentId];
+      localStorage.setItem(STORAGE_IMAGES_KEY, JSON.stringify(current));
+      refreshPortalUI();
+      showToast('BADGE RESET', 'Reverted to interactive S.H.I.E.L.D. SVG credential template.');
+    }
+
+    /**
+     * Retrieve Complete Roster (Preloaded 3 + Custom Registered Agents)
+     */
+    function getAllAgents() {
+      let custom = [];
+      try {
+        const localCustom = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_AGENTS_KEY) || '[]');
+        custom = localCustom.length ? localCustom : window.__BAKED_CUSTOM_AGENTS__;
+      } catch (e) {
+        custom = window.__BAKED_CUSTOM_AGENTS__ || [];
+      }
+      return [...PRELOADED_ROSTER, ...custom];
+    }
+
+    /**
+     * Compress & Resize Uploaded Image via Offscreen Canvas so mobile localStorage never overflows
+     */
+    function compressImageFile(file, maxDimension = 1100, quality = 0.84) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('File read failed'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Image decode failed'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * Render either:
+     * 1) The uploaded full pre-made badge image (cleanly framed at CR80 1.588:1 aspect ratio)
+     * 2) OR the ultra-crisp interactive CSS/SVG S.H.I.E.L.D. Level 7 Badge Template
+     */
+    function renderBadgeVisualHTML(agent, isPrintMode = false) {
+      const imgMap = getStoredImagesMap();
+      const entry = imgMap[agent.id];
+
+      if (entry && entry.dataUrl && entry.mode === 'full-badge') {
+        return `
+          <div class="relative w-full aspect-[1.588/1] bg-slate-900 overflow-hidden select-none">
+            <img src="${entry.dataUrl}" alt="${agent.name} S.H.I.E.L.D. Badge" class="w-full h-full object-cover block" />
+          </div>
+        `;
+      }
+
+      const portraitContent = (entry && entry.dataUrl && entry.mode === 'portrait')
+        ? `<img src="${entry.dataUrl}" alt="${agent.name} Portrait" class="w-full h-full object-cover object-top" />`
+        : `
+          <div class="w-full h-full bg-gradient-to-b from-slate-300 to-slate-400 flex flex-col items-center justify-end relative overflow-hidden">
+            <svg class="absolute top-1.5 left-1.5 w-8 h-8 text-slate-600/35" viewBox="0 0 64 64" fill="currentColor">
+              <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+            </svg>
+            <svg class="w-4/5 h-4/5 text-slate-700 translate-y-1" viewBox="0 0 100 110" fill="currentColor">
+              <circle cx="50" cy="36" r="20"/>
+              <path d="M14 108C14 82 30 68 50 68C70 68 86 82 86 108Z"/>
+            </svg>
+          </div>
+        `;
+
+      const textScale = isPrintMode ? 'text-[7px]' : 'text-[9px] sm:text-[10px]';
+      const valScale = isPrintMode ? 'text-[9px]' : 'text-[11px] sm:text-xs';
+      const titleScale = isPrintMode ? 'text-base' : 'text-lg sm:text-xl';
+
+      return `
+        <div class="relative w-full aspect-[1.588/1] brushed-metal text-slate-950 flex flex-col overflow-hidden select-none font-sans">
+          <div class="bg-gradient-to-r from-[#0c1626] via-[#132238] to-[#0c1626] px-3 py-2 flex items-center justify-between border-b-2 border-[#d4af37] relative">
+            <div class="flex items-center gap-2">
+              <div class="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-gradient-to-br from-slate-200 via-slate-400 to-slate-600 p-0.5 shadow">
+                <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center">
+                  <svg class="w-5 h-5 sm:w-6 sm:h-6 text-slate-200" viewBox="0 0 64 64" fill="currentColor">
+                    <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+                    <path d="M27 20.5C27 17.5 30 15.5 33.5 15.5C36.5 15.5 38.5 17.5 37 20.5L32 27L27 20.5Z"/>
+                  </svg>
+                </div>
+              </div>
+              <div>
+                <div class="font-display ${titleScale} font-extrabold tracking-[0.18em] text-white leading-none">S.H.I.E.L.D.</div>
+                <div class="font-mono text-[6.5px] sm:text-[7.5px] text-slate-300 tracking-tight leading-tight mt-0.5">
+                  STRATEGIC HOMELAND INTERVENTION, ENFORCEMENT AND LOGISTICS DIVISION
+                </div>
+                <div class="font-mono text-[7px] sm:text-[8px] font-bold text-sky-300 tracking-wider leading-none mt-0.5">
+                  ${agent.clearance} ACCESS
+                </div>
+              </div>
+            </div>
+
+            <div class="hidden xs:flex flex-col items-end">
+              <div class="h-3 w-16 bg-[repeating-linear-gradient(90deg,#94a3b8_0px,#94a3b8_1px,transparent_1px,transparent_3px)] opacity-80"></div>
+              <span class="font-mono text-[6px] text-slate-400 mt-0.5">${agent.topCode || 'MX-40283 D8214 7KX45'}</span>
+            </div>
+          </div>
+
+          <div class="flex-1 p-2.5 sm:p-3 grid grid-cols-12 gap-2.5 items-stretch relative">
+            <svg class="absolute left-1/2 top-1/2 -translate-x-1/4 -translate-y-1/2 w-28 h-28 sm:w-36 sm:h-36 text-slate-600/15 pointer-events-none" viewBox="0 0 64 64" fill="currentColor">
+              <circle cx="32" cy="32" r="29" fill="none" stroke="currentColor" stroke-width="3"/>
+              <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+            </svg>
+
+            <div class="col-span-4 flex flex-col justify-between">
+              <div class="flex-1 border border-slate-700 bg-slate-200 overflow-hidden relative shadow-inner">
+                ${portraitContent}
+                <svg class="absolute top-1 left-1 w-5 h-5 text-slate-800/45" viewBox="0 0 64 64" fill="currentColor">
+                  <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="3"/>
+                  <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+                </svg>
+              </div>
+              <div class="font-mono text-[6.5px] sm:text-[7.5px] font-bold text-slate-800 text-center mt-1 truncate">
+                ID PHOTO: AGENT NO. ${agent.photoId}
+              </div>
+            </div>
+
+            <div class="col-span-5 flex flex-col justify-between py-0.5 z-10 leading-tight">
+              <div>
+                <div class="font-mono ${textScale} font-bold text-slate-600">NAME:</div>
+                <div class="font-sans ${valScale} font-extrabold text-slate-950 tracking-tight truncate">${agent.name}</div>
+              </div>
+              <div>
+                <div class="font-mono ${textScale} font-bold text-slate-600">RANK:</div>
+                <div class="font-sans text-[8.5px] sm:text-[10px] font-bold text-slate-900 truncate">${agent.rank}</div>
+              </div>
+              <div>
+                <div class="font-mono ${textScale} font-bold text-slate-600">CLEARANCE:</div>
+                <div class="font-sans text-[8.5px] sm:text-[10px] font-extrabold text-slate-950">${agent.clearance}</div>
+              </div>
+              <div>
+                <div class="font-mono ${textScale} font-bold text-slate-600">DIVISION:</div>
+                <div class="font-sans text-[8px] sm:text-[9.5px] font-bold text-slate-900 truncate">${agent.division}</div>
+              </div>
+              <div>
+                <div class="font-mono ${textScale} font-bold text-slate-600">SERIAL NO.:</div>
+                <div class="font-mono text-[8.5px] sm:text-[10px] font-bold text-slate-950">${agent.serialNo}</div>
+              </div>
+              <div class="flex items-center justify-between gap-1">
+                <div>
+                  <div class="font-mono text-[6.5px] font-bold text-slate-600">ISSUE DATE:</div>
+                  <div class="font-mono text-[8px] font-bold text-slate-950">${agent.issueDate}</div>
+                </div>
+                <div>
+                  <div class="font-mono text-[6.5px] font-bold text-slate-600">EXP. DATE:</div>
+                  <div class="font-mono text-[8px] font-bold text-slate-950">${agent.expDate}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-span-3 flex flex-col items-end justify-between z-10">
+              <div class="border-2 border-slate-800 rounded bg-slate-100/90 overflow-hidden text-center w-11 sm:w-12 shadow-sm">
+                <div class="bg-slate-800 text-white font-mono text-[7px] font-bold py-0.5">LEVEL</div>
+                <div class="font-display text-lg sm:text-xl font-extrabold text-slate-900 leading-none py-0.5">${agent.clearanceNum || '7'}</div>
+              </div>
+
+              <div class="flex items-center gap-1 my-0.5">
+                <div class="h-7 w-7 sm:h-8 sm:w-8 rounded-full holo-seal p-0.5 shadow border border-white/60 flex items-center justify-center">
+                  <div class="w-full h-full rounded-full bg-white/80 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-slate-800" viewBox="0 0 64 64" fill="currentColor">
+                      <path d="M15 24L32 29.5L49 24L43.5 36L32 51L20.5 36L15 24Z"/>
+                    </svg>
+                  </div>
+                </div>
+                <svg class="w-8 h-8 sm:w-9 sm:h-9 text-slate-900 bg-white p-0.5 rounded-sm border border-slate-400" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 3h6v6H3V3zm2 2v2h2V5H5zm10-2h6v6h-6V3zm2 2v2h2V5h-2zM3 15h6v6H3v-6zm2 2v2h2v-2H5zm8-12h2v2h-2V5zm-2 4h2v2h-2V9zm4 0h2v4h-2V9zm-4 4h2v2h-2v-2zm4 2h4v2h-4v-2zm2 4h2v2h-2v-2zm-4 0h2v2h-2v-2z"/>
+                </svg>
+              </div>
+
+              <div class="w-full bg-white/95 border border-slate-300 rounded-sm px-1 py-0.5 text-center">
+                <div class="h-2.5 w-full bg-[repeating-linear-gradient(90deg,#0f172a_0px,#0f172a_1.5px,transparent_1.5px,transparent_3px,#0f172a_3px,#0f172a_4px,transparent_4px,transparent_6px)]"></div>
+                <div class="font-mono text-[6.5px] font-bold text-slate-900 leading-none mt-0.5">${agent.barcodeText || 'A 078853'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Trigger Gallery File Upload for a Specific Agent
+     */
+    function triggerUploadForAgent(agentId, mode = 'full-badge') {
+      pendingUploadAgentId = agentId;
+      pendingUploadMode = mode;
+      const input = document.getElementById('quick-badge-file-input');
+      input.value = '';
+      input.click();
+    }
+
+    async function handleQuickGalleryUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !pendingUploadAgentId) return;
+
+      try {
+        showToast('PROCESSING IMAGE', 'Optimizing badge resolution for offline phone storage...');
+        const compressedDataUrl = await compressImageFile(file, 1100, 0.85);
+        const saved = saveStoredImage(pendingUploadAgentId, compressedDataUrl, pendingUploadMode);
+
+        if (saved) {
+          playTacticalTone('grant');
+          refreshPortalUI();
+          if (currentDossierAgentId === pendingUploadAgentId) {
+            openDossierModal(pendingUploadAgentId);
+          }
+          const agent = getAllAgents().find(a => a.id === pendingUploadAgentId);
+          showToast('BADGE SAVED OFFLINE', `${agent ? agent.name : 'Agent'} credential saved to local browser storage.`);
+        }
+      } catch (err) {
+        showToast('UPLOAD ERROR', 'Could not process image file. Please try another photo.', true);
+      }
+    }
+
+    /**
+     * Toast Notification Helper
+     */
+    function showToast(title, body, isWarn = false) {
+      const banner = document.getElementById('toast-banner');
+      const dot = document.getElementById('toast-dot');
+      const head = document.getElementById('toast-heading');
+      const msg = document.getElementById('toast-body');
+
+      head.textContent = title;
+      msg.textContent = body;
+
+      if (isWarn) {
+        dot.className = 'mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400 animate-ping';
+        head.className = 'font-mono text-xs font-bold uppercase tracking-wider text-amber-400';
+      } else {
+        dot.className = 'mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-sky-400 animate-pulse';
+        head.className = 'font-mono text-xs font-bold uppercase tracking-wider text-sky-400';
+      }
+
+      banner.classList.remove('hidden');
+      clearTimeout(window._shieldToastTimeout);
+      window._shieldToastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3600);
+    }
+
+    /**
+     * Welcome Screen & Public Charter Modal Navigation Helpers
+     */
+    function enterSecurityGateway() {
+      playTacticalTone('scan');
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('gateway-screen').classList.remove('hidden');
+      renderGatewayTiles();
+    }
+
+    function returnToWelcomeScreen() {
+      playTacticalTone('beep');
+      document.getElementById('gateway-screen').classList.add('hidden');
+      document.getElementById('welcome-screen').classList.remove('hidden');
+    }
+
+    function openPublicCharterModal() {
+      playTacticalTone('beep');
+      const modal = document.getElementById('public-charter-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePublicCharterModal() {
+      const modal = document.getElementById('public-charter-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Render Login Tiles on Gateway Screen (Displaying each agent's individual access code & 5s hold fingerprint scanner)
+     */
+    function renderGatewayTiles() {
+      const container = document.getElementById('gateway-agent-tiles');
+      container.innerHTML = PRELOADED_ROSTER.map(agent => `
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/85 p-3.5 flex flex-col justify-between hover:border-sky-400/60 transition">
+          <div>
+            <div class="rounded-xl overflow-hidden border border-slate-700/80 mb-3 relative group">
+              ${renderBadgeVisualHTML(agent)}
+              <div class="opacity-0 group-hover:opacity-100 scan-laser"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display text-lg font-bold text-white uppercase">${agent.name}</h2>
+                <p class="font-mono text-[11px] text-amber-400">${agent.rank}</p>
+                <p class="font-mono text-[9px] text-slate-400 mt-0.5">Hold thumb on scanner 5s →</p>
+              </div>
+              <button
+                type="button"
+                id="fp-scanner-${agent.id}"
+                onmousedown="startFingerprintHold(event, '${agent.id}', 'fp-scanner-${agent.id}')"
+                ontouchstart="startFingerprintHold(event, '${agent.id}', 'fp-scanner-${agent.id}')"
+                onmouseup="cancelFingerprintHold()"
+                ontouchend="cancelFingerprintHold()"
+                ontouchcancel="cancelFingerprintHold()"
+                onmouseleave="cancelFingerprintHold()"
+                oncontextmenu="return false"
+                style="touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;"
+                class="tap-target group relative h-20 w-20 shrink-0 rounded-2xl border-2 border-sky-400/60 bg-sky-500/10 hover:bg-sky-500/20 hover:border-sky-300 flex flex-col items-center justify-center shadow-lg shadow-sky-500/10 transition select-none cursor-pointer overflow-hidden"
+                aria-label="Press and Hold Fingerprint for ${agent.name} for 5 seconds"
+                title="Press and Hold for 5 Seconds"
+              >
+                <div data-fp-fill class="absolute inset-x-0 bottom-0 h-0 bg-emerald-400/35 transition-none pointer-events-none"></div>
+                <div data-fp-laser class="hidden scan-laser"></div>
+                <svg data-fp-icon class="relative z-10 w-8 h-8 text-sky-400 group-hover:text-white transition pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+                  <path d="M2 12a10 10 0 0 1 18-6"/>
+                  <path d="M2 16h.01"/>
+                  <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+                  <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+                </svg>
+                <span data-fp-label class="relative z-10 font-mono text-[8px] font-bold tracking-wider text-sky-300 group-hover:text-white mt-0.5 pointer-events-none">HOLD 5S</span>
+              </button>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
+            <span class="font-mono text-[10px] font-bold text-emerald-300">CODE: ${agent.accessCode}</span>
+            <button
+              onclick="triggerUploadForAgent('${agent.id}', 'full-badge')"
+              class="font-mono text-[10px] font-bold text-sky-400 hover:text-sky-300 underline cursor-pointer py-1"
+            >
+              📲 Upload Badge
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * 5-Second Press-and-Hold Biometric Fingerprint Scanner Handlers
+     */
+    function startFingerprintHold(event, agentId, elementId) {
+      if (event) {
+        if (event.type === 'mousedown' && event.button !== 0) return;
+        if (event.cancelable) event.preventDefault();
+      }
+      if (fpHoldInterval) return;
+
+      const el = document.getElementById(elementId);
+      if (!el) return;
+
+      const agent = getAllAgents().find(a => a.id === agentId) || PRELOADED_ROSTER[0];
+      fpActiveElement = el;
+      fpActiveAgentId = agentId;
+      fpHoldStartTime = performance.now();
+
+      const fill = el.querySelector('[data-fp-fill]');
+      const laser = el.querySelector('[data-fp-laser]');
+      const label = el.querySelector('[data-fp-label]');
+      const icon = el.querySelector('[data-fp-icon]');
+
+      el.classList.add('border-amber-400', 'scale-95');
+      if (laser) laser.classList.remove('hidden');
+      if (icon) icon.classList.add('text-amber-300');
+
+      const box = document.getElementById('auth-progress-box');
+      const stepLabel = document.getElementById('auth-step-label');
+      const stepPct = document.getElementById('auth-step-pct');
+      const stepBar = document.getElementById('auth-step-bar');
+
+      box.classList.remove('hidden');
+      stepLabel.className = 'font-mono text-xs font-bold text-sky-300 uppercase';
+      stepBar.className = 'h-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-400 transition-none';
+
+      playTacticalTone('scan');
+      let lastSecondBeep = 0;
+      const HOLD_DURATION_MS = 5000;
+
+      fpHoldInterval = setInterval(() => {
+        const elapsed = performance.now() - fpHoldStartTime;
+        const progress = Math.min(100, (elapsed / HOLD_DURATION_MS) * 100);
+        const remainingSec = Math.max(0, (HOLD_DURATION_MS - elapsed) / 1000);
+
+        if (fill) fill.style.height = `${progress}%`;
+        if (label) label.textContent = `${remainingSec.toFixed(1)}S`;
+        stepLabel.textContent = `SCANNING BIOMETRIC RIDGE [${agent.name}] — HOLD STEADY...`;
+        stepPct.textContent = `${Math.floor(progress)}%`;
+        stepBar.style.width = `${progress}%`;
+
+        const secTick = Math.floor(elapsed / 1000);
+        if (secTick > lastSecondBeep && secTick < 5) {
+          lastSecondBeep = secTick;
+          playTacticalTone('beep');
+        }
+
+        if (elapsed >= HOLD_DURATION_MS) {
+          clearInterval(fpHoldInterval);
+          fpHoldInterval = null;
+          completeFingerprintHold(agent);
+        }
+      }, 40);
+    }
+
+    function cancelFingerprintHold() {
+      if (!fpHoldInterval) return;
+      clearInterval(fpHoldInterval);
+      fpHoldInterval = null;
+
+      if (fpActiveElement) {
+        const fill = fpActiveElement.querySelector('[data-fp-fill]');
+        const laser = fpActiveElement.querySelector('[data-fp-laser]');
+        const label = fpActiveElement.querySelector('[data-fp-label]');
+        const icon = fpActiveElement.querySelector('[data-fp-icon]');
+
+        fpActiveElement.classList.remove('border-amber-400', 'scale-95');
+        if (fill) fill.style.height = '0%';
+        if (laser) laser.classList.add('hidden');
+        if (label) label.textContent = 'HOLD 5S';
+        if (icon) icon.classList.remove('text-amber-300');
+      }
+
+      const stepLabel = document.getElementById('auth-step-label');
+      const stepPct = document.getElementById('auth-step-pct');
+      const stepBar = document.getElementById('auth-step-bar');
+      if (stepLabel) {
+        stepLabel.textContent = 'SCAN INTERRUPTED — PRESS AND HOLD FOR FULL 5 SECONDS';
+        stepLabel.className = 'font-mono text-xs font-bold text-amber-400 uppercase';
+      }
+      if (stepPct) stepPct.textContent = '0%';
+      if (stepBar) stepBar.style.width = '0%';
+
+      fpActiveElement = null;
+      fpActiveAgentId = null;
+    }
+
+    function completeFingerprintHold(agent) {
+      playTacticalTone('grant');
+      activeOperatorAgent = agent;
+
+      if (fpActiveElement) {
+        const fill = fpActiveElement.querySelector('[data-fp-fill]');
+        const laser = fpActiveElement.querySelector('[data-fp-laser]');
+        const label = fpActiveElement.querySelector('[data-fp-label]');
+        const icon = fpActiveElement.querySelector('[data-fp-icon]');
+
+        fpActiveElement.classList.remove('border-amber-400', 'scale-95');
+        fpActiveElement.classList.add('border-emerald-400', 'bg-emerald-500/20');
+        if (fill) fill.style.height = '100%';
+        if (laser) laser.classList.add('hidden');
+        if (icon) {
+          icon.classList.remove('text-amber-300', 'text-sky-400');
+          icon.classList.add('text-emerald-300');
+        }
+        if (label) {
+          label.textContent = 'GRANTED';
+          label.className = 'relative z-10 rounded bg-emerald-400 px-1 py-0.2 font-mono text-[7.5px] font-bold text-slate-950 mt-0.5';
+        }
+      }
+
+      const stepLabel = document.getElementById('auth-step-label');
+      const stepPct = document.getElementById('auth-step-pct');
+      const stepBar = document.getElementById('auth-step-bar');
+      if (stepLabel) {
+        stepLabel.textContent = `ACCESS GRANTED // WELCOME ${agent.rank} ${agent.name}`;
+        stepLabel.className = 'font-mono text-xs font-bold text-emerald-400 uppercase';
+      }
+      if (stepPct) stepPct.textContent = '100%';
+      if (stepBar) {
+        stepBar.style.width = '100%';
+        stepBar.className = 'h-full bg-emerald-400 transition-all duration-150';
+      }
+
+      showToast(
+        'ACCESS GRANTED',
+        `Biometric match confirmed for ${agent.rank} ${agent.name}.`
+      );
+
+      setTimeout(() => {
+        fpActiveElement = null;
+        fpActiveAgentId = null;
+        document.getElementById('gateway-screen').classList.add('hidden');
+        document.getElementById('command-portal').classList.remove('hidden');
+        document.getElementById('header-operator-label').textContent = `${agent.rank} ${agent.name}`;
+        refreshPortalUI();
+        switchView('home');
+      }, 950);
+    }
+
+    /**
+     * Verify Personal Agent Access Code (Lionni = SH-701, Paris = SH-702, Carson = SH-703)
+     */
+    function verifyAgentAccessCode(event) {
+      event.preventDefault();
+      const input = document.getElementById('agent-access-code-input');
+      const raw = (input.value || '').trim().toUpperCase();
+
+      if (!raw) {
+        showToast('CODE REQUIRED', 'Enter your personal agent clearance code (SH-701, SH-702, or SH-703).', true);
+        return;
+      }
+
+      const matchedAgent = PRELOADED_ROSTER.find(
+        agent =>
+          agent.accessCode === raw ||
+          (agent.codeAliases && agent.codeAliases.includes(raw)) ||
+          agent.serialNo.toUpperCase() === raw
+      );
+
+      if (!matchedAgent) {
+        playTacticalTone('beep');
+        showToast('INVALID CLEARANCE CODE', `Code "${raw}" not recognized. Use SH-701 (Lionni), SH-702 (Paris), or SH-703 (Carson).`, true);
+        return;
+      }
+
+      input.value = '';
+      authenticateAgent(matchedAgent.id);
+    }
+
+    /**
+     * Simulated Biometric Login Verification Sequence
+     */
+    function authenticateAgent(agentId) {
+      const agent = getAllAgents().find(a => a.id === agentId) || PRELOADED_ROSTER[0];
+      activeOperatorAgent = agent;
+      playTacticalTone('scan');
+
+      const box = document.getElementById('auth-progress-box');
+      const label = document.getElementById('auth-step-label');
+      const pct = document.getElementById('auth-step-pct');
+      const bar = document.getElementById('auth-step-bar');
+
+      box.classList.remove('hidden');
+      const sequence = [
+        { p: 30, text: `VERIFYING CODE [${agent.accessCode || 'LEVEL-7'}] FOR ${agent.name}...` },
+        { p: 65, text: `MATCHING SERIAL ${agent.serialNo} // PHOTO ID ${agent.photoId}...` },
+        { p: 100, text: `ACCESS GRANTED // WELCOME ${agent.rank} ${agent.name}` }
+      ];
+
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < sequence.length) {
+          label.textContent = sequence[idx].text;
+          pct.textContent = `${sequence[idx].p}%`;
+          bar.style.width = `${sequence[idx].p}%`;
+          idx++;
+        } else {
+          clearInterval(timer);
+          playTacticalTone('grant');
+          document.getElementById('gateway-screen').classList.add('hidden');
+          document.getElementById('command-portal').classList.remove('hidden');
+          document.getElementById('header-operator-label').textContent = `${agent.rank} ${agent.name}`;
+          refreshPortalUI();
+          switchView('home');
+          showToast(
+            `WELCOME, ${agent.name}`,
+            agent.welcomeBanner || `Authenticated as ${agent.rank} ${agent.name} (${agent.clearance}).`
+          );
+        }
+      }, 210);
+    }
+
+    function lockPortal() {
+      playTacticalTone('beep');
+      nickFuryFileUnlocked = false;
+      document.getElementById('auth-progress-box').classList.add('hidden');
+      document.getElementById('auth-step-bar').style.width = '0%';
+      document.getElementById('command-portal').classList.add('hidden');
+      document.getElementById('gateway-screen').classList.add('hidden');
+      document.getElementById('welcome-screen').classList.remove('hidden');
+      renderGatewayTiles();
+    }
+
+    /**
+     * Navigation Tab Switcher
+     */
+    function switchView(viewName) {
+      playTacticalTone('beep');
+      ['home', 'mission', 'avengers', 'directory', 'register', 'print'].forEach(v => {
+        const section = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`nav-${v}`);
+        if (!section || !btn) return;
+        if (v === viewName) {
+          section.classList.remove('hidden');
+          btn.className = 'tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-sky-400 text-slate-950 transition cursor-pointer';
+        } else {
+          section.classList.add('hidden');
+          btn.className = 'tap-target shrink-0 rounded-xl px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800 hover:border-sky-400/40 transition cursor-pointer';
+        }
+      });
+
+      if (viewName === 'home') {
+        renderCommandHQ();
+      } else if (viewName === 'avengers') {
+        renderAvengersGrid();
+      } else if (viewName === 'print') {
+        renderPrintSheet();
+      }
+    }
+
+    /**
+     * Render Command HQ Main Page Telemetry & Featured Roster
+     */
+    function renderCommandHQ() {
+      const agents = getAllAgents();
+      const imgMap = getStoredImagesMap();
+      const syncedCount = agents.filter(a => imgMap[a.id] && imgMap[a.id].dataUrl).length;
+
+      const welcomeEl = document.getElementById('hq-welcome-heading');
+      const serialEl = document.getElementById('hq-operator-serial');
+      const oathSignerEl = document.getElementById('oath-signer-info');
+
+      if (welcomeEl && activeOperatorAgent) {
+        welcomeEl.textContent = `Welcome, ${activeOperatorAgent.rank} ${activeOperatorAgent.name}`;
+      }
+      if (serialEl && activeOperatorAgent) {
+        serialEl.textContent = activeOperatorAgent.serialNo;
+      }
+      if (oathSignerEl && activeOperatorAgent) {
+        oathSignerEl.textContent = `${activeOperatorAgent.rank} ${activeOperatorAgent.name} // ${activeOperatorAgent.serialNo}`;
+      }
+
+      const totalEl = document.getElementById('stat-total-agents');
+      const syncedEl = document.getElementById('stat-synced-badges');
+      if (totalEl) totalEl.textContent = agents.length;
+      if (syncedEl) syncedEl.textContent = `${syncedCount} / ${agents.length}`;
+
+      const featuredGrid = document.getElementById('hq-featured-roster');
+      if (featuredGrid) {
+        featuredGrid.innerHTML = PRELOADED_ROSTER.map(agent => `
+          <div onclick="openDossierModal('${agent.id}')" class="hud-panel rounded-2xl p-3.5 border border-slate-800 hover:border-sky-400/60 transition cursor-pointer group">
+            <div class="rounded-xl overflow-hidden border border-slate-700/80 mb-2.5">
+              ${renderBadgeVisualHTML(agent)}
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              <div class="min-w-0">
+                <h3 class="font-display text-lg font-bold text-white uppercase truncate group-hover:text-sky-300 transition">${agent.name}</h3>
+                <p class="font-mono text-[10px] text-amber-400 truncate">${agent.rank}</p>
+              </div>
+              <span class="shrink-0 font-mono text-[10px] text-sky-400">Inspect →</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      updateTacticalClock();
+      if (!hqClockInterval) {
+        hqClockInterval = setInterval(updateTacticalClock, 1000);
+      }
+    }
+
+    function updateTacticalClock() {
+      const clockEl = document.getElementById('hq-zulu-clock');
+      const dateEl = document.getElementById('hq-local-date');
+      if (!clockEl || !dateEl) return;
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+
+      // Real local 24-hour military time (HH:MM:SS)
+      const milHours = pad(now.getHours());
+      const milMinutes = pad(now.getMinutes());
+      const milSeconds = pad(now.getSeconds());
+      const militaryTime = `${milHours}:${milMinutes}:${milSeconds} HRS`;
+
+      // Military Date-Time Group (DDMMMYYYY) + Zulu (UTC) reference
+      const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const milDate = `${pad(now.getDate())}${months[now.getMonth()]}${now.getFullYear()}`;
+      const zuluTime = `${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}Z`;
+
+      clockEl.textContent = militaryTime;
+      dateEl.textContent = `${milDate} // ${zuluTime}`;
+    }
+
+    function acknowledgeMissionOath() {
+      playTacticalTone('grant');
+      const pill = document.getElementById('oath-badge-pill');
+      const statPill = document.getElementById('stat-oath-status');
+      const nowStamp = new Date().toISOString().substring(0, 10);
+      if (pill) {
+        pill.textContent = `✓ VERIFIED (${nowStamp})`;
+      }
+      if (statPill) {
+        statPill.textContent = 'VERIFIED';
+      }
+      showToast(
+        'OATH DIGITALLY STAMPED',
+        `${activeOperatorAgent.rank} ${activeOperatorAgent.name} reaffirmed the S.H.I.E.L.D. Charter.`
+      );
+    }
+
+    /**
+     * Toggle Card Front / Back Security Specs
+     */
+    function toggleCardFlip(agentId) {
+      playTacticalTone('beep');
+      if (flippedCardIds.has(agentId)) {
+        flippedCardIds.delete(agentId);
+      } else {
+        flippedCardIds.add(agentId);
+      }
+      renderDirectory();
+    }
+
+    /**
+     * Render Agent Directory Cards with 3D Holo Tilt, Flip-to-Back Specs, and Gallery Upload Buttons
+     */
+    function renderDirectory() {
+      const q = document.getElementById('search-query').value.trim().toLowerCase();
+      const cFilter = document.getElementById('filter-clearance').value;
+      const rFilter = document.getElementById('filter-rank').value;
+
+      const agents = getAllAgents().filter(a => {
+        const matchQ =
+          !q ||
+          a.name.toLowerCase().includes(q) ||
+          a.serialNo.toLowerCase().includes(q) ||
+          a.rank.toLowerCase().includes(q) ||
+          a.photoId.toLowerCase().includes(q);
+        const matchC = cFilter === 'ALL' || a.clearance === cFilter;
+        const matchR = rFilter === 'ALL' || a.rank.toUpperCase() === rFilter;
+        return matchQ && matchC && matchR;
+      });
+
+      const grid = document.getElementById('directory-grid');
+      if (!agents.length) {
+        grid.innerHTML = `
+          <div class="col-span-full hud-panel rounded-2xl p-8 text-center">
+            <p class="font-mono text-sm font-bold text-amber-400 uppercase">NO MATCHING AGENT RECORDS</p>
+            <p class="text-xs text-slate-400 mt-1">Clear your search filter to view all Level 7 personnel.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const imgMap = getStoredImagesMap();
+
+      grid.innerHTML = agents.map(agent => {
+        const isFlipped = flippedCardIds.has(agent.id);
+        const hasCustomImg = Boolean(imgMap[agent.id] && imgMap[agent.id].dataUrl);
+
+        return `
+          <article class="hud-panel hud-corners rounded-2xl p-4 flex flex-col justify-between transition-all hover:border-sky-400/60">
+            <div>
+              <!-- Top Status & Flip Button -->
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-300">
+                  ${agent.status}
+                </span>
+                <button
+                  onclick="toggleCardFlip('${agent.id}')"
+                  class="rounded-lg border border-slate-700 bg-slate-900 hover:border-sky-400 px-2.5 py-1 font-mono text-[10px] font-bold text-sky-300 transition cursor-pointer"
+                >
+                  ${isFlipped ? '↺ Front Badge' : '↻ Flip Specs'}
+                </button>
+              </div>
+
+              <!-- Card Front (Interactive Holographic Badge) OR Card Back (Security Specs) -->
+              ${
+                !isFlipped
+                  ? `
+                    <div class="holo-stage mb-3">
+                      <div
+                        onclick="openDossierModal('${agent.id}')"
+                        onmousemove="tiltElement(event, this)"
+                        ontouchmove="tiltElement(event, this)"
+                        onmouseleave="resetElementTilt(this)"
+                        ontouchend="resetElementTilt(this)"
+                        class="holo-surface rounded-xl border border-slate-700/90 shadow-xl cursor-pointer"
+                      >
+                        ${renderBadgeVisualHTML(agent)}
+                        <div class="holo-glare"></div>
+                      </div>
+                    </div>
+                  `
+                  : `
+                    <div class="w-full aspect-[1.588/1] rounded-xl border border-sky-400/40 bg-slate-950 p-3.5 mb-3 flex flex-col justify-between font-mono text-[11px]">
+                      <div class="border-b border-slate-800 pb-1.5 flex items-center justify-between">
+                        <span class="text-sky-400 font-bold">SECURITY BACKPLATE // ${agent.clearance}</span>
+                        <span class="text-amber-400">${agent.photoId}</span>
+                      </div>
+                      <div class="space-y-1 text-slate-300 text-[10px]">
+                        <p><span class="text-slate-500">SERIAL:</span> ${agent.serialNo}</p>
+                        <p><span class="text-slate-500">BARCODE:</span> ${agent.barcodeText || 'A 078853'}</p>
+                        <p><span class="text-slate-500">CONTROL:</span> ${agent.topCode || 'MX-40283 D8214 7KX45'}</p>
+                        <p><span class="text-slate-500">ISSUED:</span> ${agent.issueDate} // EXP: ${agent.expDate}</p>
+                      </div>
+                      <div class="bg-slate-900/90 border border-slate-800 rounded p-1.5 text-[9px] text-slate-400 leading-tight">
+                        PROPERTY OF S.H.I.E.L.D. — IF FOUND RETURN TO TRISKELION COMMAND SECTOR 7.
+                      </div>
+                    </div>
+                  `
+              }
+
+              <!-- Agent Name & Rank -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-2xl font-extrabold text-white uppercase tracking-wide">${agent.name}</h3>
+                  <p class="font-mono text-xs font-semibold text-amber-400">${agent.rank}</p>
+                </div>
+                <span class="rounded bg-slate-900 border border-slate-700 px-2 py-1 font-mono text-[10px] text-slate-300">
+                  ${hasCustomImg ? '✓ IMG SYNCED' : 'SVG TEMPLATE'}
+                </span>
+              </div>
+            </div>
+
+            <!-- Touch-Friendly Action Buttons -->
+            <div class="mt-4 pt-3 border-t border-slate-800/90 grid grid-cols-2 gap-2">
+              <button
+                onclick="triggerUploadForAgent('${agent.id}', 'full-badge')"
+                class="tap-target rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/25 px-3 py-2.5 font-mono text-[11px] font-bold text-sky-300 transition cursor-pointer"
+              >
+                📲 Upload Badge / Photo
+              </button>
+              <button
+                onclick="openDossierModal('${agent.id}')"
+                class="tap-target rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-mono text-[11px] font-bold uppercase px-3 py-2.5 transition cursor-pointer"
+              >
+                Inspect Dossier →
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function resetDirectoryFilters() {
+      document.getElementById('search-query').value = '';
+      document.getElementById('filter-clearance').value = 'ALL';
+      document.getElementById('filter-rank').value = 'ALL';
+      renderDirectory();
+    }
+
+    /**
+     * 3D Holographic Touch & Pointer Tilt Helpers
+     */
+    function tiltElement(e, el) {
+      const rect = el.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const rotX = ((y - rect.height / 2) / (rect.height / 2)) * -7;
+      const rotY = ((x - rect.width / 2) / (rect.width / 2)) * 7;
+
+      el.classList.add('touch-active');
+      el.style.setProperty('--gx', `${(x / rect.width) * 100}%`);
+      el.style.setProperty('--gy', `${(y / rect.height) * 100}%`);
+      el.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(1.015)`;
+    }
+
+    function resetElementTilt(el) {
+      el.classList.remove('touch-active');
+      el.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+    }
+
+    function tiltHoloCard(e) {
+      tiltElement(e, document.getElementById('dossier-holo-card'));
+    }
+
+    function resetHoloCard() {
+      resetElementTilt(document.getElementById('dossier-holo-card'));
+    }
+
+    /**
+     * Full Agent Dossier Modal
+     */
+    function openDossierModal(agentId) {
+      const agent = getAllAgents().find(a => a.id === agentId);
+      if (!agent) return;
+      currentDossierAgentId = agentId;
+      playTacticalTone('beep');
+
+      document.getElementById('dossier-title').textContent = `DOSSIER // ${agent.name}`;
+      document.getElementById('dossier-badge-render').innerHTML = renderBadgeVisualHTML(agent);
+      document.getElementById('dos-name').textContent = agent.name;
+      document.getElementById('dos-rank').textContent = agent.rank;
+      document.getElementById('dos-serial').textContent = agent.serialNo;
+      document.getElementById('dos-photoid').textContent = `AGENT NO. ${agent.photoId}`;
+      document.getElementById('dos-codes').textContent = `${agent.barcodeText || 'A 078853'} // ${agent.topCode || 'MX-40283'}`;
+      document.getElementById('dos-dates').textContent = `${agent.issueDate} / ${agent.expDate}`;
+      document.getElementById('dos-verify-banner').textContent = `BIOMETRIC & HOLOGRAPHIC SEAL: ${agent.status}`;
+
+      document.getElementById('dos-logs').innerHTML = (agent.missionLogs || [])
+        .map(l => `<li class="border-l-2 border-sky-400/60 pl-2.5 py-0.5">${l}</li>`)
+        .join('');
+
+      const modal = document.getElementById('dossier-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDossierModal() {
+      const modal = document.getElementById('dossier-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('dossier-scan-laser').classList.add('hidden');
+    }
+
+    function runDossierVerification() {
+      playTacticalTone('scan');
+      const laser = document.getElementById('dossier-scan-laser');
+      const banner = document.getElementById('dos-verify-banner');
+      laser.classList.remove('hidden');
+      banner.textContent = 'SCANNING HOLOGRAPHIC SEAL & BARCODE...';
+      banner.className = 'font-mono text-xs font-bold text-amber-400 animate-pulse';
+
+      setTimeout(() => {
+        laser.classList.add('hidden');
+        playTacticalTone('grant');
+        banner.textContent = 'VERIFIED // LEVEL 7 AUTHENTICATED';
+        banner.className = 'font-mono text-xs font-bold text-emerald-400';
+        showToast('SEAL AUTHENTICATED', 'Holographic S.H.I.E.L.D. seal and barcode confirmed.');
+      }, 1500);
+    }
+
+    /**
+     * Gallery Badge Sync Drawer Modal
+     */
+    function openGallerySyncModal() {
+      playTacticalTone('beep');
+      renderGallerySyncList();
+      const modal = document.getElementById('gallery-sync-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGallerySyncModal() {
+      const modal = document.getElementById('gallery-sync-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Avengers Initiative Roster Filtering, Grid Rendering & Dossier Modal
+     */
+    function setAvengersFilter(cat) {
+      playTacticalTone('beep');
+      avengersFilterCategory = cat;
+      ['ALL', 'COMMAND', 'HEROES', 'ENEMIES', 'CLASSIFIED'].forEach(key => {
+        const btn = document.getElementById(`av-filter-${key}`);
+        if (!btn) return;
+        if (key === cat) {
+          if (key === 'CLASSIFIED') {
+            btn.className = 'tap-target rounded-xl bg-red-500 text-slate-950 font-bold uppercase py-2 transition cursor-pointer';
+          } else if (key === 'ENEMIES') {
+            btn.className = 'tap-target rounded-xl bg-orange-400 text-slate-950 font-bold uppercase py-2 transition cursor-pointer';
+          } else {
+            btn.className = 'tap-target rounded-xl bg-amber-400 text-slate-950 font-bold uppercase py-2 transition cursor-pointer';
+          }
+        } else {
+          if (key === 'CLASSIFIED') {
+            btn.className = 'tap-target rounded-xl border border-red-500/40 bg-red-500/10 text-red-300 font-bold uppercase py-2 transition cursor-pointer';
+          } else if (key === 'ENEMIES') {
+            btn.className = 'tap-target rounded-xl border border-orange-500/40 bg-orange-500/10 text-orange-300 font-bold uppercase py-2 transition cursor-pointer';
+          } else {
+            btn.className = 'tap-target rounded-xl border border-slate-700 bg-slate-900 text-slate-300 font-bold uppercase py-2 transition cursor-pointer';
+          }
+        }
+      });
+      renderAvengersGrid();
+    }
+
+    function renderAvengersGrid() {
+      const grid = document.getElementById('avengers-roster-grid');
+      if (!grid) return;
+
+      const q = (document.getElementById('avengers-search')?.value || '').trim().toLowerCase();
+      const photosMap = getStoredAvengerPhotosMap();
+
+      const filtered = AVENGERS_INITIATIVE_ROSTER.filter(item => {
+        const matchesCat = avengersFilterCategory === 'ALL' || item.category === avengersFilterCategory;
+        const caps = item.isLockedFile
+          ? (nickFuryFileUnlocked ? item.capabilitiesUnlocked : item.capabilitiesLocked)
+          : item.capabilities;
+        const matchesQuery =
+          !q ||
+          item.codename.toLowerCase().includes(q) ||
+          item.realName.toLowerCase().includes(q) ||
+          item.role.toLowerCase().includes(q) ||
+          caps.some(c => c.toLowerCase().includes(q));
+        return matchesCat && matchesQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="col-span-full hud-panel rounded-2xl p-8 text-center">
+            <p class="font-mono text-sm font-bold text-amber-400 uppercase">NO MATCHING INITIATIVE DOSSIERS</p>
+            <p class="text-xs text-slate-400 mt-1">Adjust your search filter to view all Avengers Initiative personnel.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(hero => {
+        const isCommand = hero.category === 'COMMAND';
+        const isFallenHonor = Boolean(hero.isFallenHonor);
+        const isEnemy = hero.category === 'ENEMIES';
+        const isImminent = Boolean(hero.isImminentThreat);
+        const isLocked = hero.isLockedFile && !nickFuryFileUnlocked;
+        const isUnlockedFury = hero.isLockedFile && nickFuryFileUnlocked;
+
+        const uploadedList = Array.isArray(photosMap[hero.id]) ? photosMap[hero.id].filter(Boolean) : [];
+        const photoCountTag = (!isLocked && uploadedList.length > 0)
+          ? `<span class="rounded bg-sky-500/15 border border-sky-400/40 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-300">📷 ${uploadedList.length}/3</span>`
+          : '';
+
+        let badgeStyle = 'border-sky-400/40 bg-sky-500/10 text-sky-300';
+        let badgeLabel = `${hero.fileCode} // AVENGER ASSET`;
+        if (isFallenHonor) {
+          badgeStyle = 'border-amber-300/60 bg-amber-400/15 text-amber-200';
+          badgeLabel = `${hero.fileCode} // IN MEMORIAM`;
+        } else if (isCommand) {
+          badgeStyle = 'border-amber-400/50 bg-amber-500/15 text-amber-300';
+          badgeLabel = `${hero.fileCode} // COMMAND STRIKE`;
+        } else if (isImminent) {
+          badgeStyle = 'border-red-500/70 bg-red-500/20 text-red-300 animate-pulse';
+          badgeLabel = `${hero.fileCode} // OMEGA ALERT`;
+        } else if (isEnemy) {
+          badgeStyle = 'border-slate-600 bg-slate-800/90 text-slate-300';
+          badgeLabel = `${hero.fileCode} // ARCHIVED THREAT`;
+        } else if (isLocked) {
+          badgeStyle = 'border-red-500/50 bg-red-500/15 text-red-300';
+          badgeLabel = `${hero.fileCode} // LOCKED FILE`;
+        } else if (isUnlockedFury) {
+          badgeStyle = 'border-amber-400/60 bg-amber-500/20 text-amber-300';
+          badgeLabel = `${hero.fileCode} // DECRYPTED MIA`;
+        }
+
+        const displayIcon = hero.isLockedFile ? (isLocked ? hero.iconLocked : hero.iconUnlocked) : hero.icon;
+        const displaySummary = hero.isLockedFile ? (isLocked ? hero.summaryLocked : hero.summaryUnlocked) : hero.summary;
+        const displayCaps = hero.isLockedFile ? (isLocked ? hero.capabilitiesLocked : hero.capabilitiesUnlocked) : hero.capabilities;
+        const displayStatus = hero.isLockedFile ? (isLocked ? hero.statusLocked : hero.statusUnlocked) : hero.status;
+
+        let statusColor = 'text-emerald-400';
+        if (isLocked || isImminent) {
+          statusColor = 'text-red-400 animate-pulse';
+        } else if (isFallenHonor) {
+          statusColor = 'text-amber-300';
+        } else if (isEnemy) {
+          statusColor = 'text-slate-400 line-through';
+        }
+
+        let cardBorder = 'hover:border-amber-400/60';
+        if (isLocked || isImminent) {
+          cardBorder = 'border-red-500/50 hover:border-red-400';
+        } else if (isFallenHonor) {
+          cardBorder = 'border-amber-400/40 hover:border-amber-300';
+        } else if (isEnemy) {
+          cardBorder = 'border-slate-800 hover:border-slate-600 opacity-90';
+        }
+
+        return `
+          <article
+            onclick="openAvengerDossierModal('${hero.id}')"
+            class="hud-panel hud-corners rounded-2xl p-5 flex flex-col justify-between ${cardBorder} transition cursor-pointer group"
+          >
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded-lg border ${badgeStyle} px-2.5 py-1 font-mono text-[10px] font-bold uppercase">
+                  ${badgeLabel}
+                </span>
+                <div class="flex items-center gap-1.5">
+                  ${photoCountTag}
+                  <span class="text-2xl">${displayIcon}</span>
+                </div>
+              </div>
+
+              <div>
+                <h3 class="font-display text-2xl font-extrabold text-white uppercase tracking-wide group-hover:text-amber-300 transition">
+                  ${hero.codename}
+                </h3>
+                <p class="font-mono text-[11px] text-slate-400 uppercase mt-0.5">
+                  ${isLocked ? '[IDENTITY & STATUS ENCRYPTED]' : `${hero.realName} // ${hero.role}`}
+                </p>
+              </div>
+
+              <p class="text-xs text-slate-300 leading-relaxed line-clamp-3">
+                ${displaySummary}
+              </p>
+
+              <ul class="space-y-1 pt-1 font-mono text-[10px] text-slate-300">
+                ${displayCaps.map(cap => `<li class="flex items-center gap-1.5"><span class="${isLocked || isImminent ? 'text-red-400' : 'text-sky-400'}">▸</span><span class="truncate">${cap}</span></li>`).join('')}
+              </ul>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800/90 flex items-center justify-between gap-2">
+              <span class="font-mono text-[10px] font-bold ${statusColor}">
+                ${displayStatus}
+              </span>
+              <span class="font-mono text-[11px] font-bold ${isLocked || isImminent ? 'text-red-300' : 'text-amber-300'} group-hover:underline">
+                ${isLocked ? '🔓 Decrypt File →' : 'Open Dossier →'}
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function unlockNickFuryFile(event) {
+      if (event) event.preventDefault();
+
+      const isLionniActive = activeOperatorAgent && activeOperatorAgent.id === 'agent-lionni-bayard';
+      const codeInput = document.getElementById('fury-override-code-input');
+      const deniedMsg = document.getElementById('fury-override-denied-msg');
+      const enteredCode = (codeInput?.value || '').trim().toUpperCase();
+      const validLionniCodes = ['SH-701', '701', 'LIONNI'];
+
+      if (!isLionniActive && !validLionniCodes.includes(enteredCode)) {
+        if (codeInput) {
+          codeInput.value = '';
+          codeInput.focus();
+        }
+        if (deniedMsg) {
+          deniedMsg.classList.remove('hidden');
+        }
+        playTacticalTone('beep');
+        showToast(
+          'ACCESS DENIED',
+          'Access Denied. Invalid Deputy Director override code.',
+          true
+        );
+        return;
+      }
+
+      if (codeInput) codeInput.value = '';
+      if (deniedMsg) deniedMsg.classList.add('hidden');
+      playTacticalTone('grant');
+      nickFuryFileUnlocked = true;
+      renderAvengersGrid();
+      openAvengerDossierModal('av-nick-fury');
+      showToast('FILE DECRYPTED // COMMAND VERIFIED', 'Deputy Director Lionni Bayard override accepted. Director Nick Fury status revealed: MIA.', true);
+    }
+
+    function openAvengerDossierModal(heroId) {
+      const hero = AVENGERS_INITIATIVE_ROSTER.find(h => h.id === heroId);
+      if (!hero) return;
+      currentAvengerDossierId = heroId;
+      playTacticalTone('scan');
+
+      const deniedMsg = document.getElementById('fury-override-denied-msg');
+      const codeInput = document.getElementById('fury-override-code-input');
+      if (deniedMsg) deniedMsg.classList.add('hidden');
+      if (codeInput) codeInput.value = '';
+
+      const isLocked = hero.isLockedFile && !nickFuryFileUnlocked;
+      const isLionniActive = activeOperatorAgent && activeOperatorAgent.id === 'agent-lionni-bayard';
+      const unlockBox = document.getElementById('av-modal-unlock-box');
+      const directUnlockBtn = document.getElementById('av-modal-direct-unlock-btn');
+      const overrideForm = document.getElementById('av-modal-override-form');
+      const unlockDesc = document.getElementById('av-modal-unlock-desc');
+
+      if (unlockBox) {
+        if (isLocked) {
+          unlockBox.classList.remove('hidden');
+          if (isLionniActive) {
+            if (directUnlockBtn) directUnlockBtn.classList.remove('hidden');
+            if (overrideForm) overrideForm.classList.add('hidden');
+            if (unlockDesc) {
+              unlockDesc.innerHTML = 'Deputy Director <strong class="text-amber-300">Lionni Bayard</strong> authenticated. Tap Decrypt to reveal Director Nick Fury’s MIA file.';
+            }
+          } else {
+            if (directUnlockBtn) directUnlockBtn.classList.add('hidden');
+            if (overrideForm) overrideForm.classList.remove('hidden');
+            if (unlockDesc) {
+              unlockDesc.innerHTML = `Logged in as <strong class="text-sky-300">${activeOperatorAgent ? activeOperatorAgent.name : 'Field Agent'}</strong>. Only <strong class="text-amber-300">Deputy Director Lionni Bayard's</strong> personal clearance code can unlock this file.`;
+            }
+          }
+        } else {
+          unlockBox.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('av-modal-header').textContent = isLocked
+        ? `LOCKED OMEGA FILE // ${hero.codename}`
+        : `CLASSIFIED DOSSIER // ${hero.codename}`;
+      document.getElementById('av-modal-icon').textContent = hero.isLockedFile
+        ? (isLocked ? hero.iconLocked : hero.iconUnlocked)
+        : hero.icon;
+      document.getElementById('av-modal-code').textContent = hero.fileCode;
+      document.getElementById('av-modal-tier').textContent = hero.clearance;
+      document.getElementById('av-modal-codename').textContent = hero.codename;
+      document.getElementById('av-modal-realname').textContent = isLocked
+        ? '[BIOMETRIC ENCRYPTION ACTIVE — CLICK DECRYPT BELOW]'
+        : `${hero.realName} — ${hero.role}`;
+      document.getElementById('av-modal-status').textContent = hero.isLockedFile
+        ? (isLocked ? hero.statusLocked : hero.statusUnlocked)
+        : hero.status;
+      document.getElementById('av-modal-status').className = hero.isImminentThreat
+        ? 'font-mono text-xs font-bold text-red-400 animate-pulse'
+        : hero.category === 'ENEMIES'
+          ? 'font-mono text-xs font-bold text-slate-300'
+          : 'font-mono text-xs font-bold text-white';
+      document.getElementById('av-modal-bio').textContent = hero.isLockedFile
+        ? (isLocked ? hero.summaryLocked : hero.summaryUnlocked)
+        : hero.summary;
+
+      const caps = hero.isLockedFile
+        ? (isLocked ? hero.capabilitiesLocked : hero.capabilitiesUnlocked)
+        : hero.capabilities;
+
+      document.getElementById('av-modal-powers').innerHTML = caps
+        .map(cap => `<li class="flex items-start gap-2"><span class="${isLocked ? 'text-red-400' : 'text-amber-400'}">▸</span><span>${cap}</span></li>`)
+        .join('');
+
+      const metrics = [
+        { label: 'TACTICAL INTEL', val: isLocked ? 0 : hero.stats.intelligence, color: 'bg-sky-400' },
+        { label: 'COMBAT READINESS', val: isLocked ? 0 : hero.stats.combat, color: 'bg-amber-400' },
+        { label: 'FIELD LEADERSHIP', val: isLocked ? 0 : hero.stats.leadership, color: 'bg-emerald-400' }
+      ];
+      document.getElementById('av-modal-stats').innerHTML = metrics.map(m => `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between font-mono text-[10px]">
+            <span class="text-slate-400">${m.label}</span>
+            <span class="font-bold text-white">${isLocked ? 'REDACTED' : m.val + '%'}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+            <div class="h-full ${m.color}" style="width: ${m.val}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      renderAvengerDossierGallery(hero, isLocked);
+
+      const modal = document.getElementById('avenger-dossier-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAvengerDossierModal() {
+      const modal = document.getElementById('avenger-dossier-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Dossier Surveillance Photo Gallery Storage & Upload Handlers
+     */
+    function getStoredAvengerPhotosMap() {
+      try {
+        const local = JSON.parse(localStorage.getItem(STORAGE_AVENGER_PHOTOS_KEY) || '{}');
+        return { ...window.__BAKED_AVENGER_PHOTOS__, ...local };
+      } catch (e) {
+        return { ...window.__BAKED_AVENGER_PHOTOS__ };
+      }
+    }
+
+    function saveStoredAvengerPhoto(heroId, slotIndex, dataUrl) {
+      try {
+        const map = getStoredAvengerPhotosMap();
+        if (!Array.isArray(map[heroId])) {
+          map[heroId] = [null, null, null];
+        }
+        map[heroId][slotIndex] = dataUrl;
+        localStorage.setItem(STORAGE_AVENGER_PHOTOS_KEY, JSON.stringify(map));
+        return true;
+      } catch (e) {
+        showToast('STORAGE FULL', 'Browser localStorage limit reached. Try uploading a smaller photo.', true);
+        return false;
+      }
+    }
+
+    function removeStoredAvengerPhoto(heroId, slotIndex) {
+      const map = getStoredAvengerPhotosMap();
+      if (Array.isArray(map[heroId])) {
+        map[heroId][slotIndex] = null;
+        localStorage.setItem(STORAGE_AVENGER_PHOTOS_KEY, JSON.stringify(map));
+      }
+      if (window.__BAKED_AVENGER_PHOTOS__ && Array.isArray(window.__BAKED_AVENGER_PHOTOS__[heroId])) {
+        window.__BAKED_AVENGER_PHOTOS__[heroId][slotIndex] = null;
+      }
+      playTacticalTone('beep');
+      renderAvengersGrid();
+      if (currentAvengerDossierId === heroId) {
+        openAvengerDossierModal(heroId);
+      }
+      showToast('IMAGE REMOVED', `Cleared Frame 0${slotIndex + 1} from dossier.`);
+    }
+
+    function getNextAvengerSlotIndex(heroId) {
+      const map = getStoredAvengerPhotosMap();
+      const slots = Array.isArray(map[heroId]) ? map[heroId] : [null, null, null];
+      const emptyIdx = slots.findIndex(item => !item);
+      return emptyIdx !== -1 ? emptyIdx : 0;
+    }
+
+    function triggerAvengerPhotoUpload(heroId, slotIndex = 0) {
+      if (!heroId) return;
+      pendingAvengerPhotoHeroId = heroId;
+      pendingAvengerPhotoSlot = slotIndex;
+      const input = document.getElementById('avenger-photo-file-input');
+      input.value = '';
+      input.click();
+    }
+
+    async function handleAvengerPhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file || !pendingAvengerPhotoHeroId) return;
+
+      try {
+        showToast('PROCESSING IMAGE', 'Optimizing surveillance photo for offline dossier storage...');
+        const compressed = await compressImageFile(file, 1000, 0.84);
+        const ok = saveStoredAvengerPhoto(pendingAvengerPhotoHeroId, pendingAvengerPhotoSlot, compressed);
+        if (ok) {
+          playTacticalTone('grant');
+          renderAvengersGrid();
+          if (currentAvengerDossierId === pendingAvengerPhotoHeroId) {
+            openAvengerDossierModal(pendingAvengerPhotoHeroId);
+          }
+          const hero = AVENGERS_INITIATIVE_ROSTER.find(h => h.id === pendingAvengerPhotoHeroId);
+          showToast('DOSSIER UPDATED', `Saved Frame 0${pendingAvengerPhotoSlot + 1} to ${hero ? hero.codename : 'dossier'}.`);
+        }
+      } catch (err) {
+        showToast('UPLOAD ERROR', 'Could not process image file. Please select a valid image.', true);
+      }
+    }
+
+    function renderAvengerDossierGallery(hero, isLocked) {
+      const section = document.getElementById('av-modal-gallery-section');
+      const grid = document.getElementById('av-modal-photos-grid');
+      if (!section || !grid) return;
+
+      if (isLocked) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const map = getStoredAvengerPhotosMap();
+      const uploadedSlots = Array.isArray(map[hero.id]) ? map[hero.id] : [null, null, null];
+      const frameLabels = [
+        'FRAME 01/03 // FIELD RECON',
+        'FRAME 02/03 // TACTICAL CAPTURE',
+        'FRAME 03/03 // ARCHIVE RECORD'
+      ];
+
+      grid.innerHTML = [0, 1, 2].map(idx => {
+        const photoUrl = uploadedSlots[idx];
+        if (photoUrl) {
+          return `
+            <div class="group relative rounded-xl border border-sky-400/40 bg-slate-900 overflow-hidden aspect-[4/3] shadow-lg">
+              <img src="${photoUrl}" alt="${hero.codename} Frame ${idx + 1}" class="w-full h-full object-cover" />
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent p-2 flex items-center justify-between gap-1">
+                <span class="font-mono text-[9px] font-bold text-sky-300 truncate">${frameLabels[idx]}</span>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onclick="triggerAvengerPhotoUpload('${hero.id}', ${idx})"
+                    class="rounded bg-sky-400 hover:bg-sky-300 px-1.5 py-0.5 font-mono text-[9px] font-bold text-slate-950 cursor-pointer"
+                    title="Replace Photo"
+                  >
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    onclick="removeStoredAvengerPhoto('${hero.id}', ${idx})"
+                    class="rounded bg-red-500/80 hover:bg-red-500 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white cursor-pointer"
+                    title="Remove Photo"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <button
+            type="button"
+            onclick="triggerAvengerPhotoUpload('${hero.id}', ${idx})"
+            class="tap-target rounded-xl border border-dashed border-slate-700 hover:border-sky-400/70 bg-slate-900/70 hover:bg-slate-900 p-3 aspect-[4/3] flex flex-col items-center justify-center text-center gap-1.5 transition cursor-pointer group"
+          >
+            <span class="text-2xl opacity-80 group-hover:scale-110 transition">${hero.icon || '📷'}</span>
+            <span class="font-mono text-[9px] font-bold text-slate-400 group-hover:text-sky-300">${frameLabels[idx]}</span>
+            <span class="rounded-lg border border-sky-400/40 bg-sky-500/10 px-2.5 py-1 font-mono text-[10px] font-bold text-sky-300 mt-0.5">
+              + Upload Photo
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderGallerySyncList() {
+      const list = document.getElementById('gallery-sync-list');
+      const imgMap = getStoredImagesMap();
+      const agents = getAllAgents();
+
+      list.innerHTML = agents.map(agent => {
+        const saved = imgMap[agent.id];
+        return `
+          <div class="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-display text-lg font-bold text-white uppercase">${agent.name}</span>
+                <span class="rounded px-2 py-0.5 font-mono text-[10px] ${saved ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/40' : 'bg-slate-800 text-slate-400'}">
+                  ${saved ? (saved.mode === 'portrait' ? '✓ Portrait Synced' : '✓ Full Badge Synced') : 'Default Template'}
+                </span>
+              </div>
+              <p class="font-mono text-[11px] text-slate-400">${agent.rank} • ${agent.serialNo}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                onclick="triggerUploadForAgent('${agent.id}', 'full-badge')"
+                class="tap-target rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-mono text-[11px] font-bold px-3 py-2 transition cursor-pointer"
+              >
+                📲 Full Badge
+              </button>
+              <button
+                onclick="triggerUploadForAgent('${agent.id}', 'portrait')"
+                class="tap-target rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-mono text-[11px] font-bold px-3 py-2 transition cursor-pointer"
+              >
+                🤳 Portrait
+              </button>
+              ${
+                saved
+                  ? `<button onclick="removeStoredImage('${agent.id}'); renderGallerySyncList();" class="tap-target rounded-xl border border-red-500/40 px-2.5 py-2 font-mono text-[11px] text-red-300 hover:bg-red-500/15 cursor-pointer" title="Reset Image">✕</button>`
+                  : ''
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Register New Agent Form Handlers
+     */
+    async function handleRegisterFilePreview(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      registerTempImage = await compressImageFile(file, 1100, 0.85);
+      document.getElementById('reg-preview-img').src = registerTempImage;
+      document.getElementById('reg-preview-wrap').classList.remove('hidden');
+    }
+
+    function submitNewAgent(event) {
+      event.preventDefault();
+      const name = document.getElementById('reg-name').value.trim().toUpperCase();
+      const rank = document.getElementById('reg-rank').value.trim().toUpperCase();
+      const clearance = document.getElementById('reg-clearance').value;
+      const clearanceNum = clearance.replace('LEVEL ', '');
+      const serialNo = document.getElementById('reg-serial').value.trim().toUpperCase();
+      const photoId = document.getElementById('reg-photoid').value.trim().toUpperCase();
+      const division = document.getElementById('reg-division').value.trim().toUpperCase();
+      const issueDate = document.getElementById('reg-issuedate').value.trim().toUpperCase();
+      const imgMode = document.getElementById('reg-img-mode').value;
+
+      const newId = 'agent-custom-' + Date.now();
+      const newAgent = {
+        id: newId,
+        name,
+        rank,
+        clearance,
+        clearanceNum,
+        division,
+        serialNo,
+        photoId,
+        issueDate,
+        expDate: 'INDEFINITE',
+        barcodeText: 'A ' + Math.floor(100000 + Math.random() * 899999),
+        topCode: 'MX-40283 D8214 7KX45',
+        status: 'ACTIVE // ENROLLED',
+        missionLogs: [
+          `[${issueDate}] Enrolled into local S.H.I.E.L.D. Level 7 portal.`,
+          `[${issueDate}] Assigned to ${division}.`
+        ]
+      };
+
+      const existingCustom = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_AGENTS_KEY) || '[]');
+      existingCustom.push(newAgent);
+      localStorage.setItem(STORAGE_CUSTOM_AGENTS_KEY, JSON.stringify(existingCustom));
+
+      if (registerTempImage) {
+        saveStoredImage(newId, registerTempImage, imgMode);
+      }
+
+      selectedPrintIds.add(newId);
+      document.getElementById('register-agent-form').reset();
+      document.getElementById('reg-preview-wrap').classList.add('hidden');
+      registerTempImage = null;
+
+      playTacticalTone('grant');
+      refreshPortalUI();
+      switchView('directory');
+      showToast('AGENT REGISTERED', `${name} added to S.H.I.E.L.D. database.`);
+    }
+
+    function purgeCustomRoster() {
+      localStorage.removeItem(STORAGE_CUSTOM_AGENTS_KEY);
+      window.__BAKED_CUSTOM_AGENTS__ = [];
+      refreshPortalUI();
+      showToast('ROSTER RESET', 'Custom registered agents cleared.', true);
+    }
+
+    /**
+     * CR80 Print Sheet Rendering (3.375in x 2.125in)
+     */
+    function togglePrintAgent(agentId) {
+      if (selectedPrintIds.has(agentId)) {
+        selectedPrintIds.delete(agentId);
+      } else {
+        selectedPrintIds.add(agentId);
+      }
+      renderPrintSheet();
+    }
+
+    function renderPrintSheet() {
+      const agents = getAllAgents();
+      const selectorBar = document.getElementById('print-selector-bar');
+      const grid = document.getElementById('print-cards-grid');
+
+      selectorBar.innerHTML =
+        `<span class="font-mono text-xs uppercase text-slate-400">Include on Sheet:</span>` +
+        agents
+          .map(
+            a => `
+            <label class="tap-target inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-slate-200 cursor-pointer">
+              <input type="checkbox" ${selectedPrintIds.has(a.id) ? 'checked' : ''} onchange="togglePrintAgent('${a.id}')" class="accent-sky-400 h-4 w-4" />
+              <span>${a.name}</span>
+            </label>
+          `
+          )
+          .join('');
+
+      const activePrintAgents = agents.filter(a => selectedPrintIds.has(a.id));
+      grid.innerHTML = activePrintAgents
+        .map(
+          agent => `
+          <div class="flex flex-col items-center">
+            <div class="cr80-card-slot shadow-md" style="width: 3.375in; height: 2.125in; border: 1px dashed #64748b; border-radius: 0.125in; overflow: hidden;">
+              ${renderBadgeVisualHTML(agent, true)}
+            </div>
+            <p class="font-mono text-[9.5px] text-slate-600 mt-1 uppercase">${agent.name} • ${agent.serialNo}</p>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    /**
+     * Export a Portable Self-Contained HTML File with all Uploaded Gallery & Dossier Images Baked Inside!
+     * Users can transfer this single file between their phone and PC with all badges & dossier photos intact.
+     */
+    function exportStandaloneHtmlBackup() {
+      try {
+        const imgMap = getStoredImagesMap();
+        const avengerPhotosMap = getStoredAvengerPhotosMap();
+        const customAgents = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_AGENTS_KEY) || '[]');
+        const docClone = document.documentElement.cloneNode(true);
+
+        // Inject baked data into cloned document
+        const scriptInject = document.createElement('script');
+        scriptInject.textContent = `
+          window.__BAKED_BADGE_IMAGES__ = ${JSON.stringify(imgMap)};
+          window.__BAKED_CUSTOM_AGENTS__ = ${JSON.stringify(customAgents)};
+          window.__BAKED_AVENGER_PHOTOS__ = ${JSON.stringify(avengerPhotosMap)};
+        `;
+        docClone.querySelector('head').insertBefore(scriptInject, docClone.querySelector('head').firstChild);
+
+        const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'shield_portal_offline_backup.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        playTacticalTone('grant');
+        showToast('BACKUP EXPORTED', 'Downloaded shield_portal_offline_backup.html with your badges & dossier images embedded!');
+      } catch (err) {
+        showToast('EXPORT ERROR', 'Unable to package standalone HTML file.', true);
+      }
+    }
+
+    function refreshPortalUI() {
+      renderGatewayTiles();
+      renderCommandHQ();
+      renderAvengersGrid();
+      renderDirectory();
+      renderPrintSheet();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      refreshPortalUI();
+    });
+  </script>
+</body>
+</html>
